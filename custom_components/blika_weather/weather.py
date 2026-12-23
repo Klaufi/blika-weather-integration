@@ -13,9 +13,9 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_track_utc_time_change
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import ATTRIBUTION
+from .const import ATTRIBUTION, MODEL_LEGACY
 from .coordinator import BlikaCoordinator
-from .model import condition, current_hour, daily_forecasts, is_night
+from .model import condition, daily_forecasts, display_hour, is_night
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
@@ -35,7 +35,7 @@ class BlikaWeather(CoordinatorEntity[BlikaCoordinator], WeatherEntity):
 
     def __init__(self, coordinator: BlikaCoordinator) -> None:
         super().__init__(coordinator)
-        self._attr_unique_id = f"blika_{coordinator.station.id}"
+        self._attr_unique_id = coordinator.entity_uid
         self._attr_name = f"Blika {coordinator.station.search_name}"
 
     async def async_added_to_hass(self) -> None:
@@ -52,7 +52,8 @@ class BlikaWeather(CoordinatorEntity[BlikaCoordinator], WeatherEntity):
 
     @property
     def _hour(self):
-        return current_hour(self.coordinator.data.hours, datetime.now(UTC))
+        return display_hour(self.coordinator.data.hours, datetime.now(UTC),
+                            allow_next=self.coordinator.model == MODEL_LEGACY)
 
     @property
     def _observation(self):
@@ -68,7 +69,7 @@ class BlikaWeather(CoordinatorEntity[BlikaCoordinator], WeatherEntity):
     @property
     def condition(self) -> str | None:
         hour = self._hour
-        return condition(hour.symbol, nighttime=is_night(datetime.now(UTC), self.coordinator.station)) if hour else None
+        return condition(hour.symbol, nighttime=is_night(hour.time, self.coordinator.station)) if hour else None
 
     @property
     def native_temperature(self) -> float | None:
@@ -103,12 +104,16 @@ class BlikaWeather(CoordinatorEntity[BlikaCoordinator], WeatherEntity):
         data, station = self.coordinator.data, self.coordinator.station
         measurement, hour = self._observation, self._hour
         latest_observation = data.observation
+        current = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
+        forecast_source = ("forecast_next_hour" if hour and hour.time > current
+                           else "forecast" if hour else "unavailable")
         return {
             "forecast_station_id": station.id,
             "forecast_station": station.search_name,
-            "forecast_model": "WN3",
-            "current_data_source": "observation" if measurement else "forecast" if hour else "unavailable",
-            "condition_data_source": "forecast" if hour else "unavailable",
+            "forecast_model": self.coordinator.model,
+            "forecast_resolution_km": hour.resolution_km if hour else None,
+            "current_data_source": "observation" if measurement else forecast_source,
+            "condition_data_source": forecast_source,
             "forecast_model_run": hour.run.isoformat() if hour and hour.run else None,
             "forecast_valid_at": hour.time.isoformat() if hour else None,
             "forecast_symbol": hour.symbol if hour else None,

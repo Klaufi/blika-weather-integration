@@ -6,9 +6,22 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import BlikaClient
+from .configuration import entity_uid
+from .const import CONF_ENTITY_UID
 from .coordinator import BlikaCoordinator
 
 PLATFORMS = [Platform.WEATHER]
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Retain an existing weather entity's unique ID across station changes."""
+    if entry.version > 2:
+        return False
+    if entry.version == 1:
+        hass.config_entries.async_update_entry(
+            entry, version=2, data={**entry.data, CONF_ENTITY_UID: entity_uid(entry.data)}
+        )
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

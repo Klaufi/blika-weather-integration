@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 import json
 from typing import Any
 
 import aiohttp
 
-from .const import API_BASE, CATALOG_URL
-from .model import BlikaError, Hour, Observation, Station, parse_catalog, parse_hours, parse_observations
+from .const import API_BASE, CATALOG_URL, MODEL_WN3
+from .model import BlikaError, Hour, Observation, Station, model_for_station, parse_catalog, parse_hours, parse_observations
 
 
 class BlikaClient:
@@ -51,6 +51,23 @@ class BlikaClient:
     async def hours(self, station_id: int, day: date) -> list[Hour]:
         url = f"{API_BASE}/GetWN3ForecastDag/{station_id}/{day.year}/{day.month}/{day.day}/"
         return parse_hours(await self._json(url, 1024 * 1024), station_id, day)
+
+    async def legacy_hours(self, station_id: int) -> list[Hour]:
+        """Nationwide legacy hourly forecasts (one request for the full series)."""
+        url = f"{API_BASE}/GetBlikaForecast1klst/{station_id}/"
+        return parse_hours(await self._json(url, 4 * 1024 * 1024), station_id)
+
+    async def validate_forecast(self, station_id: int, now: datetime | None = None) -> bool:
+        """Verify only the chosen station and the correct forecast model."""
+        now = now or datetime.now(UTC)
+        current = now.replace(minute=0, second=0, microsecond=0)
+        if model_for_station(station_id) == MODEL_WN3:
+            points = await self.hours(station_id, now.date())
+            if not any(point.time >= current for point in points):
+                points = await self.hours(station_id, now.date() + timedelta(days=1))
+        else:
+            points = await self.legacy_hours(station_id)
+        return any(current <= point.time < current + timedelta(days=2) for point in points)
 
     async def observation(self, station_id: int) -> Observation | None:
         url = f"{API_BASE}/faAthuganir/{station_id}"

@@ -11,7 +11,7 @@ import math
 import unicodedata
 from typing import Any
 
-from .const import OBS_MAX_AGE
+from .const import MODEL_LEGACY, MODEL_WN3, OBS_MAX_AGE, WN3_STATIONS
 
 
 class BlikaError(Exception):
@@ -91,6 +91,26 @@ class Station:
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
+
+
+def model_for_station(station_id: int) -> str:
+    """WN3 for five named cities; the nationwide legacy hourly model otherwise."""
+    return MODEL_WN3 if station_id in WN3_STATIONS else MODEL_LEGACY
+
+
+def station_options(stations: list[Station]) -> list[dict[str, str]]:
+    """Every catalogue entry in a native searchable selector, without truncation."""
+    ordered = sorted(stations, key=lambda s: (
+        model_for_station(s.id) != MODEL_WN3, -s.priority, normalize(s.search_name), s.id
+    ))
+    options = []
+    for station in ordered:
+        model_label = "WN3 · 2.5 km" if model_for_station(station.id) == MODEL_WN3 else "3/9 km"
+        alias = normalize(station.search_name)
+        # Include an unaccented search alias only when spelling actually differs.
+        suffix = f" · {alias}" if alias != station.search_name.casefold() else ""
+        options.append({"value": str(station.id), "label": f"{station.label} · {model_label}{suffix}"})
+    return options
 
 
 def parse_catalog(payload: Any) -> list[Station]:
@@ -195,6 +215,7 @@ class Hour:
     wind_bearing: float | None
     precipitation: float | None
     cloud: float | None
+    resolution_km: float | None = None
 
     def forecast(self, station: Station) -> dict[str, Any]:
         data = {
@@ -211,7 +232,7 @@ class Hour:
         return {key: value for key, value in data.items() if value is not None}
 
 
-def parse_hours(payload: Any, station_id: int, day: date) -> list[Hour]:
+def parse_hours(payload: Any, station_id: int, day: date | None = None) -> list[Hour]:
     if not isinstance(payload, list):
         raise BlikaError("Hourly forecast is not a list")
     hours: dict[datetime, Hour] = {}
@@ -220,13 +241,14 @@ def parse_hours(payload: Any, station_id: int, day: date) -> list[Hour]:
             continue
         when = stamp(row.get("dags_spar"))
         temp = bounded(row.get("t2"), -90, 70)
-        if when is None or when.date() != day or when.minute or when.second or temp is None:
+        if when is None or (day is not None and when.date() != day) or when.minute or when.second or temp is None:
             continue
         item = Hour(
             when, stamp(row.get("dags_keyrsla")), row.get("merki"), temp,
             bounded(row.get("rh2"), 0, 100), bounded(row.get("slp"), 800, 1150),
             bounded(row.get("f10"), 0, 150), bounded(row.get("d10"), 0, 360),
             bounded(row.get("r"), 0, 1000), bounded(row.get("tcc"), 0, 100),
+            bounded(row.get("upplausn"), 0.1, 100),
         )
         prev = hours.get(when)
         if prev is None or (item.run or when) >= (prev.run or when):
@@ -240,6 +262,15 @@ def current_hour(hours: list[Hour], now: datetime) -> Hour | None:
     """Use the current hour only; do not present old or future forecasts as current."""
     target = now.astimezone(UTC).replace(minute=0, second=0, microsecond=0)
     return next((hour for hour in hours if hour.time == target), None)
+
+
+def display_hour(hours: list[Hour], now: datetime, *, allow_next: bool = False) -> Hour | None:
+    """Use the exact hour, or explicitly permit a next-hour estimate for legacy data."""
+    point = current_hour(hours, now)
+    if point is not None or not allow_next:
+        return point
+    next_hour = now.astimezone(UTC).replace(minute=0, second=0, microsecond=0) + timedelta(hours=1)
+    return next((hour for hour in hours if hour.time == next_hour), None)
 
 
 def daily_forecasts(hours: list[Hour], now: datetime) -> list[dict[str, Any]]:

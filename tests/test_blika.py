@@ -204,6 +204,109 @@ class ApiTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(BlikaError):
             await BlikaClient(FakeSession(b"x" * 20))._text("https://example.invalid", 10)
 
+class StationConfigurationTests(unittest.TestCase):
+    def test_all_five_wn3_stations(self):
+        from blika_under_test.model import model_for_station
+        for sid in [4, 13, 26, 37, 52]:
+            self.assertEqual(model_for_station(sid), "WN3")
+        for sid in [1, 693, 759, 3471, 9327]:
+            self.assertEqual(model_for_station(sid), "legacy")
+
+    def test_full_searchable_selector_no_limit(self):
+        from blika_under_test.model import station_options
+        records = [raw_station(i, f"Staður {i}", priority=10) for i in range(1, 9328)]
+        records[3] = raw_station(4, "ReykjavÃ­k")
+        records[25] = raw_station(26, "Akureyri")
+        records[36] = raw_station(37, "Ã\x8dsafjÃ¶rÃ°ur")
+        options = station_options(parse_catalog(records))
+        self.assertEqual(len(options), 9327)
+        self.assertEqual({x["value"] for x in options[:5]}, {"4", "13", "26", "37", "52"})
+        self.assertIn("Reykjavík", next(x["label"] for x in options if x["value"] == "4"))
+        self.assertIn("reykjavik", next(x["label"] for x in options if x["value"] == "4"))
+        self.assertIn("Ísafjörður", next(x["label"] for x in options if x["value"] == "37"))
+        self.assertIn("3/9 km", next(x["label"] for x in options if x["value"] == "1"))
+        self.assertIn("WN3", next(x["label"] for x in options if x["value"] == "26"))
+
+    def test_reconfigure_keeps_original_entity_id_and_releases_prior_station(self):
+        from types import SimpleNamespace
+        from blika_under_test.configuration import effective_settings, entity_uid, station_already_configured, new_entry_settings
+        old = {"station": AKUREYRI.to_dict(), "observation_id": 3471}
+        new = Station(4, "Reykjavík", "Reykjavík", 64.1, -21.9, 99)
+        options = {"station": new.to_dict(), "observation_id": None}
+        self.assertEqual(entity_uid(old), "blika_26")
+        selected = effective_settings(old, options)
+        self.assertEqual(selected["station"]["id"], 4)
+        self.assertIsNone(selected["observation_id"])
+        entry = SimpleNamespace(entry_id="entryA", source="user", data=old, options=options)
+        self.assertTrue(station_already_configured([entry], 4))
+        self.assertFalse(station_already_configured([entry], 4, "entryA"))
+        self.assertFalse(station_already_configured([entry], 26))
+        _, another = new_entry_settings(AKUREYRI, None)
+        self.assertNotEqual(entity_uid(another), entity_uid(old))
+        reconfigured = {**old, **options, "entity_uid": entity_uid(old)}
+        self.assertEqual(entity_uid(reconfigured), "blika_26")
+        self.assertEqual(effective_settings(reconfigured, {})["station"]["id"], 4)
+
+    def test_optional_observation_id(self):
+        from blika_under_test.configuration import observation_number
+        self.assertIsNone(observation_number(""))
+        self.assertIsNone(observation_number(None))
+        self.assertEqual(observation_number(" 3471 "), 3471)
+        for invalid in ("-1", "0", "abc", "9999999999", "１２３", "3.5"):
+            with self.assertRaises(ValueError):
+                observation_number(invalid)
+
+    def test_new_instances_have_unique_identity(self):
+        from blika_under_test.configuration import new_entry_settings, entity_uid
+        uid1, data1 = new_entry_settings(AKUREYRI, 3471)
+        uid2, data2 = new_entry_settings(AKUREYRI, None)
+        self.assertNotEqual(uid1, uid2)
+        self.assertTrue(entity_uid(data1).startswith("blika_"))
+        self.assertNotEqual(entity_uid(data1), entity_uid(data2))
+
+
+class LegacyForecastTests(unittest.IsolatedAsyncioTestCase):
+    async def test_nationwide_legacy_api_and_resolution(self):
+        # Legacy rows contain cloud layers (nl, nm, nh), not total cloud cover.
+        rows = [raw_hour(12, stodid=1, nafn="Hofsós", upplausn=3, tcc=None,
+                         nl=.8, nm=.4, nh=.1),
+                raw_hour(13, stodid=1, nafn="Hofsós", upplausn=9,
+                         dags_spar="2026-12-25T13:00:00", tcc=None)]
+        session = FakeSession(json.dumps(rows).encode())
+        forecast = await BlikaClient(session).legacy_hours(1)
+        self.assertEqual(session.calls, ["https://api.blika.is/GetBlikaForecast1klst/1/"])
+        self.assertEqual(len(forecast), 2)
+        self.assertEqual([point.resolution_km for point in forecast], [3, 9])
+        self.assertIsNone(forecast[0].cloud)
+        self.assertNotIn("cloud_coverage", forecast[0].forecast(AKUREYRI))
+
+    async def test_validate_routes_to_correct_model(self):
+        now = datetime(2026, 12, 24, 11, tzinfo=UTC)
+        legacy = FakeSession(json.dumps([raw_hour(12, stodid=1)]).encode())
+        self.assertTrue(await BlikaClient(legacy).validate_forecast(1, now))
+        self.assertIn("GetBlikaForecast1klst/1/", legacy.calls[0])
+        wn3 = FakeSession(json.dumps([raw_hour(12, stodid=26)]).encode())
+        self.assertTrue(await BlikaClient(wn3).validate_forecast(26, now))
+        self.assertIn("GetWN3ForecastDag/26/", wn3.calls[0])
+
+    async def test_legacy_rejects_unrelated_station_or_stale(self):
+        wrong = FakeSession(json.dumps([raw_hour(12, stodid=26)]).encode())
+        with self.assertRaises(BlikaError):
+            await BlikaClient(wrong).legacy_hours(1)
+        stale = FakeSession(json.dumps([raw_hour(12, stodid=1)]).encode())
+        self.assertFalse(await BlikaClient(stale).validate_forecast(
+            1, datetime(2026, 12, 25, 12, tzinfo=UTC)
+        ))
+
+    def test_next_hour_allowed_only_for_legacy(self):
+        from blika_under_test.model import display_hour
+        now = datetime(2026, 12, 24, 11, 30, tzinfo=UTC)
+        points = parse_hours([raw_hour(12), raw_hour(13)], 26, DAY)
+        self.assertIsNone(display_hour(points, now))
+        self.assertEqual(display_hour(points, now, allow_next=True).time.hour, 12)
+        self.assertIsNone(display_hour(points, now - timedelta(hours=1), allow_next=True))
+        self.assertEqual(display_hour(points, now + timedelta(hours=1), allow_next=True).time.hour, 12)
+
 
 if __name__ == "__main__":
     unittest.main()

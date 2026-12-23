@@ -3,39 +3,66 @@
   "config": {
     "step": {
       "user": {
-        "title": "Find a forecast location",
-        "description": "Search the full Blika catalog by place name, postal code or exact forecast station ID (e.g. 26).",
+        "title": "Blika weather settings",
+        "description": "Search the location dropdown directly by name, postal code or forecast ID. The five WN3 locations use the new model; other locations use the 3/9 km forecast. Leave the optional separate observation ID blank to use forecast values.",
         "data": {
-          "search": "Place name or forecast ID"
+          "station_id": "Forecast location",
+          "observation_id": "Observation station ID (optional)"
         }
       },
-      "select_station": {
-        "title": "Select a forecast location",
-        "description": "Matches for {search} (up to 80). Choose a location or search again.",
+      "reconfigure": {
+        "title": "Blika weather settings",
+        "description": "Search the location dropdown directly by name, postal code or forecast ID. The five WN3 locations use the new model; other locations use the 3/9 km forecast. Leave the optional separate observation ID blank to use forecast values.",
         "data": {
-          "station_id": "Forecast location"
-        }
-      },
-      "observation": {
-        "title": "Optional observed weather",
-        "description": "Forecast location: {station}. Leave blank to use the forecast for current weather. If you know a separate Blika observation station ID, enter it here. These IDs use a different numbering system.",
-        "data": {
+          "station_id": "Forecast location",
           "observation_id": "Observation station ID (optional)"
         }
       },
       "confirm_observation": {
         "title": "Confirm observation station",
-        "description": "Forecast: {forecast}. Measurement: {observation}. Newest available reading: {observed_at}. Select Confirm only if this is the station you intended. Otherwise return to the previous step.",
+        "description": "Forecast: {forecast}. Measurement: {observation}. Latest usable reading: {observed_at}. Confirm only if this is the intended measurement station; otherwise the settings form opens again.",
         "data": {
-          "confirm": "Confirm observation station"
+          "confirm": "Confirm the observation station"
         }
       }
     },
     "error": {
-      "cannot_connect": "Could not retrieve valid data from Blika. Try again later.",
-      "no_results": "No matching locations. Try another name or ID.",
-      "no_forecast": "No usable forecast for this location.",
-      "invalid_observation": "Enter a valid observation station ID with available measurements, or leave blank."
+      "cannot_connect": "Could not retrieve valid data from Blika. Try again later or submit to retry.",
+      "invalid_station": "Select a location from the list.",
+      "already_configured": "This forecast location is already configured in another entry.",
+      "no_forecast": "No usable forecast is available for this location.",
+      "invalid_observation": "Enter a valid observation station ID with available measurements or leave blank.",
+      "observation_unavailable": "Could not retrieve the observation station. Check its separate measurement ID or leave blank."
+    },
+    "abort": {
+      "already_configured": "This forecast location is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Blika weather settings",
+        "description": "Search the location dropdown directly by name, postal code or forecast ID. The five WN3 locations use the new model; other locations use the 3/9 km forecast. Leave the optional separate observation ID blank to use forecast values.",
+        "data": {
+          "station_id": "Forecast location",
+          "observation_id": "Observation station ID (optional)"
+        }
+      },
+      "confirm_observation": {
+        "title": "Confirm observation station",
+        "description": "Forecast: {forecast}. Measurement: {observation}. Latest usable reading: {observed_at}. Confirm only if this is the intended measurement station; otherwise the settings form opens again.",
+        "data": {
+          "confirm": "Confirm the observation station"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not retrieve valid data from Blika. Try again later or submit to retry.",
+      "invalid_station": "Select a location from the list.",
+      "already_configured": "This forecast location is already configured in another entry.",
+      "no_forecast": "No usable forecast is available for this location.",
+      "invalid_observation": "Enter a valid observation station ID with available measurements or leave blank.",
+      "observation_unavailable": "Could not retrieve the observation station. Check its separate measurement ID or leave blank."
     },
     "abort": {
       "already_configured": "This forecast location is already configured."
