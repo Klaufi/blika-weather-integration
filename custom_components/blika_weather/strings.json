@@ -1,0 +1,44 @@
+{
+  "title": "Blika Weather",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Find a forecast location",
+        "description": "Search the full Blika catalog by place name, postal code or exact forecast station ID (e.g. 26).",
+        "data": {
+          "search": "Place name or forecast ID"
+        }
+      },
+      "select_station": {
+        "title": "Select a forecast location",
+        "description": "Matches for {search} (up to 80). Choose a location or search again.",
+        "data": {
+          "station_id": "Forecast location"
+        }
+      },
+      "observation": {
+        "title": "Optional observed weather",
+        "description": "Forecast location: {station}. Leave blank to use the forecast for current weather. If you know a separate Blika observation station ID, enter it here. These IDs use a different numbering system.",
+        "data": {
+          "observation_id": "Observation station ID (optional)"
+        }
+      },
+      "confirm_observation": {
+        "title": "Confirm observation station",
+        "description": "Forecast: {forecast}. Measurement: {observation}. Newest available reading: {observed_at}. Select Confirm only if this is the station you intended. Otherwise return to the previous step.",
+        "data": {
+          "confirm": "Confirm observation station"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not retrieve valid data from Blika. Try again later.",
+      "no_results": "No matching locations. Try another name or ID.",
+      "no_forecast": "No usable forecast for this location.",
+      "invalid_observation": "Enter a valid observation station ID with available measurements, or leave blank."
+    },
+    "abort": {
+      "already_configured": "This forecast location is already configured."
+    }
+  }
+}

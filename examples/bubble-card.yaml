@@ -1,0 +1,74 @@
+# Replace weather.blika_akureyri with your own weather entity ID.
+type: custom:bubble-card
+card_type: button
+button_type: state
+entity: weather.blika_akureyri
+name: Blika
+icon: mdi:weather-partly-cloudy
+show_name: true
+show_state: true
+show_icon: true
+card_layout: large
+scrolling_effect: false
+tap_action:
+  action: url
+  url_path: https://www.blika.is/
+hold_action:
+  action: more-info
+double_tap_action:
+  action: none
+button_action:
+  tap_action:
+    action: url
+    url_path: https://www.blika.is/
+  hold_action:
+    action: more-info
+  double_tap_action:
+    action: none
+modules:
+- weather_forecast
+weather_forecast:
+  type: daily
+  max_days: 5
+  card_layout: default
+  disable_dynamic_background: false
+  disable_animations: false
+  hide_icon_background: true
+  scale: 1
+  min_day_width: 50
+sub_button:
+  main:
+  - name: Raki
+    entity: weather.blika_akureyri
+    icon: mdi:water-percent
+    attribute: humidity
+    show_attribute: true
+    show_icon: true
+    show_background: true
+    state_background: false
+    tap_action:
+      action: more-info
+  - name: Hitastig
+    entity: weather.blika_akureyri
+    css_class: highlight
+    attribute: temperature
+    show_attribute: true
+    show_icon: false
+    show_background: false
+    fill_width: false
+    hide_when_parent_unavailable: true
+    tap_action:
+      action: more-info
+  bottom: []
+styles: '.bubble-name { font-size: 14px !important; font-weight: 600 !important; }
+
+  .bubble-state { font-size: 12px !important; }
+
+  .highlight .bubble-sub-button-name-container, .highlight .scrolling-container, .highlight span { font-size:
+  30px !important; font-weight: 300 !important; white-space: nowrap !important; }
+
+  .bubble-sub-button-1 { background: #ffffff1f !important; border-radius: 20px !important; }
+
+  .bubble-sub-button-2 { background: transparent !important; }
+
+  '

@@ -1,0 +1,44 @@
+{
+  "title": "Blika Weather",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Finna spástað",
+        "description": "Leitaðu í öllum stöðvalista Bliku eftir staðarheiti, póstnúmeri eða nákvæmu spástöðvarnúmeri (t.d. 26).",
+        "data": {
+          "search": "Staðarheiti eða spástöðvarnúmer"
+        }
+      },
+      "select_station": {
+        "title": "Velja spástað",
+        "description": "Niðurstöður fyrir {search} (allt að 80). Veldu stað eða leitaðu aftur.",
+        "data": {
+          "station_id": "Spástaður"
+        }
+      },
+      "observation": {
+        "title": "Raunmælingar (valkvætt)",
+        "description": "Spástaður: {station}. Skildu reitinn eftir auðan til að nota spá fyrir núverandi veður. Ef þú þekkir sérstakt mælistöðvarnúmer Bliku má slá það inn. Þetta er annað númerakerfi en spástöðvar.",
+        "data": {
+          "observation_id": "Mælistöðvarnúmer (valkvætt)"
+        }
+      },
+      "confirm_observation": {
+        "title": "Staðfesta mælistöð",
+        "description": "Spá: {forecast}. Raunmæling: {observation}. Nýjasta tiltæka mæling: {observed_at}. Staðfestu aðeins ef þetta er rétt stöð; annars ferðu aftur í fyrra skref.",
+        "data": {
+          "confirm": "Staðfesta mælistöð"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Ekki tókst að sækja gild gögn frá Bliku. Reyndu aftur síðar.",
+      "no_results": "Engir staðir fundust. Prófaðu annað heiti eða númer.",
+      "no_forecast": "Engin nothæf spá fannst fyrir þennan stað.",
+      "invalid_observation": "Sláðu inn gilt mælistöðvarnúmer með tiltækum mælingum eða skildu reitinn eftir auðan."
+    },
+    "abort": {
+      "already_configured": "Þessi spástaður er þegar uppsettur."
+    }
+  }
+}
