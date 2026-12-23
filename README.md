@@ -1,50 +1,66 @@
 # Blika Weather for Home Assistant
 
-**Early beta (0.1.0-beta.2)** · [Íslenskar leiðbeiningar →](README.is.md)
+**0.1.0-beta.3** · [Íslenskar leiðbeiningar](README.is.md)
 
-An unofficial Home Assistant integration for weather forecasts from [Blika.is](https://www.blika.is/), supporting forecast locations throughout Iceland. The project maintainer has obtained permission for API use. This is an independent project, not an official Blika product; weather data is provided by Blika.
+An unofficial Home Assistant integration for weather forecasts from [Blika.is](https://www.blika.is/). The project maintainer has obtained permission for API use. This is an independent project, not an official Blika product.
 
 ## Features
 
-- A single native searchable location dropdown, with all 9,327 catalogue locations (at the time of inspection), searchable by name, postal code or forecast location ID.
-- Change the forecast location or optional observation ID via **Configure** or **Reconfigure**, without removing the integration or changing the registered weather entity ID.
-- Automatic model selection: WN3 for five supported cities, and Blika's 3/9 km hourly forecast for other locations.
-- Icelandic place-name encoding repair and accent-insensitive search.
-- One standard `weather` entity per configured location.
-- Hourly and daily forecasts, including temperature, humidity, wind, pressure and cloud coverage when available.
-- Optional current weather observations from a separately selected measurement station.
-- Cached hourly refreshes; Icelandic and English configuration screens.
+- Search the full live forecast-location catalogue by Icelandic name, unaccented spelling, postal code (when present in the label) or forecast ID.
+- Select up to 20 locations at once in one entry; each gets its own weather entity and device.
+- Change, add or remove locations and enable optional observed-weather sensors via **Configure** or **Reconfigure**, without reinstalling.
+- Automatically select WN3 for the five supported cities and the older 3/9 km model elsewhere.
+- Optional real weather observations, **separate from forecasts**. Explicit Blika station links are looked up automatically; there is no manual observation ID.
+- Hourly/daily forecasts, Icelandic and English configuration, independent updates per location.
 
-## Install with HACS
+## Install or update
 
-This is a **custom repository**, not yet in the default HACS catalogue.
+This is a custom HACS repository (not yet in the default HACS catalogue).
 
-1. Open **HACS → ⋮ → Custom repositories**.
-2. Enter `https://github.com/Klaufi/blika-weather-integration` and select **Integration**.
-3. Find **Blika Weather**, choose **Download**, and use the default branch (`main`) if a release is not available.
-4. Restart Home Assistant.
-5. Open **Settings → Devices & services → Add integration → Blika Weather**.
-6. Open the forecast location dropdown, type a name or number, choose a location, optionally enter a separate observation station ID, and submit.
+1. In HACS → ⋮ → Custom repositories, add `https://github.com/Klaufi/blika-weather-integration` as **Integration**.
+2. Download Blika Weather (choose `main` if no release is available).
+3. Restart Home Assistant.
+4. Settings → Devices & services → Add integration → Blika Weather.
+5. Search and select one or more forecast locations; repeat in the same picker to add them. Remove a selected chip to deselect a location. Use the observation toggle if desired.
+6. Submit. Each selected location appears as its own device and weather entity.
 
-Target: Home Assistant 2025.12 or newer. Actual runtime compatibility has not yet been verified in a running Home Assistant instance.
+For an existing beta.1 or beta.2 installation, redownload `main` in HACS and restart; **do not remove the existing config entry**. The migration preserves the original registered weather entity identifier, uses the effective previously selected location, and carries forward observation opt-in. Any old manually entered observation ID is discarded and replaced only by an explicit Blika link.
 
-### Manual installation
+Manual installation: copy `custom_components/blika_weather/` from the repository ZIP into `/config/custom_components/`, restart, and add the integration. Target: Home Assistant 2025.12 or newer; full runtime verification is pending.
 
-Download the repository ZIP and copy `custom_components/blika_weather/` into your Home Assistant `/config/custom_components/` directory. Restart Home Assistant and add the integration through the UI.
+## Configure locations
 
-### Choosing a location
+Open Settings → Devices & services → Blika Weather → Configure (or entry menu → Reconfigure). The picker is searchable and supports multiple selected chips. Locations can be added and removed without deleting the integration. The same location cannot be configured twice across entries. A maximum of 20 locations per entry limits accidental mass API requests; additional groups can be configured separately.
 
-Find the place directly inside the dropdown by its Icelandic name, an unaccented spelling, postal code (when included in the catalogue label), or forecast ID. The five WN3 locations appear first and each option displays its model. There is no separate search step or 80-result limit. Add further locations by repeating the integration setup.
+Retained locations keep their registered entity IDs; changing a single-location entry to another single location retains the original weather entity ID. Removing a location removes its registered weather and measurement entities and device; re-adding it may create a new identity. Changing a group does not repurpose a removed location's identity for a different one. Turning off observations removes the optional measurement entities; turning them back on can recreate them. Entity IDs can differ based on language and existing entities.
 
-To change an existing location, open **Settings → Devices & services → Blika Weather → Configure** (or the entry's **⋮ → Reconfigure**). Select the new location, update or clear the optional observation ID, and submit. The integration reloads automatically. The entry and its registered weather entity keep their identities, including a previously assigned entity ID such as `weather.blika_akureyri`; the display name follows the selected location. If swapping locations, do not select one already configured in another entry.
+## Forecast versus measurements
 
-Existing beta.1 entries are migrated automatically when Home Assistant loads the update. HACS users can redownload `main` and restart without deleting their entries.
+| Location | Forecast ID | Model |
+|---|---:|---|
+| Reykjavík | 4 | WN3 |
+| Selfoss | 13 | WN3 |
+| Akureyri | 26 | WN3 |
+| Ísafjörður | 37 | WN3 |
+| Egilsstaðir | 52 | WN3 |
+| Other locations | — | Legacy 3/9 km |
 
-For example, Akureyri uses forecast location **26**. The independent observation station ID for Akureyri is **3471**. **These ID systems differ.** Do not assume that a forecast ID is also an observation ID. Leave the observation field blank unless you know its correct ID.
+The weather entity always uses forecast values, including the current modeled temperature. The optional toggle (off by default) creates separate sensors for each selected location with an explicit positive observation mapping from [Blika](https://api.blika.is/faGGstodvar). Linked locations are tagged OBS in the picker. For example, Akureyri forecast ID 26 links to observation station 3471 (Krossanesbraut); Húsavík forecast ID 81 links to observation station 3696. No link is guessed for other locations. If no link is published, the forecast still works without observation sensors.
 
-### Dashboard
+Optional sensors: measured temperature, humidity, pressure, wind speed, gusts, wind direction and timestamp of the last usable measurement. Actual data never falls back to model values. A field that is absent or older than 90 minutes becomes unavailable. The timestamp can remain available for an old reading; a request failure makes the associated sensors unavailable until the next successful update. The exact entity IDs depend on the HA language and registry. No measured precipitation sensor is exposed until the API's accumulation interval is confirmed.
 
-Use the built-in weather card, replacing the entity ID if necessary:
+## Data and update policy
+
+- [Forecast catalogue](https://static.blika.is/stodvar.json) is queried when configuring locations; only newly selected locations are verified individually.
+- WN3: `GetWN3ForecastDag`, up to six requests per hourly refresh, current day + five following days.
+- Legacy: `GetBlikaForecast1klst`, one request per hourly refresh clipped to the same days. Next-hour fallback is marked `forecast_next_hour` when the exact current hour is absent and there is no cached point.
+- Linked observations: `faAthuganir/{id}` CSV, refreshed every ten minutes; shared links within an entry use one poll. The observation map is checked when the form opens and during setup if enabled. Cached verified links are retained during a mapping outage. If there is no cached link, reload when the service recovers. Three concurrent HTTP requests per client at most.
+- Each forecast and observation source has independent availability. A failed location does not block others. No extra requests on dashboard queries.
+- Whole-day forecasts are calculated from 24 hourly points. Incomplete days are omitted; daily symbols are aggregated. Forecast precipitation field `r` is provisionally interpreted as mm/hour, pending confirmation. Total cloud coverage is exposed only if reported by the API.
+
+Weather diagnostics include `forecast_station_id`, `forecast_model`, `forecast_resolution_km`, `current_data_source`, `forecast_valid_at`, `incomplete_forecast_dates`, `observation_station_id` and `observation_status` (separate_sensors, not_configured, no_link, mapping_unavailable). Observation sensors include the originating station ID and timestamp.
+
+A built-in dashboard example (adjust the entity ID):
 
 ```yaml
 type: weather-forecast
@@ -54,38 +70,17 @@ show_forecast: true
 forecast_type: daily
 ```
 
-A [Bubble Card example](examples/bubble-card.yaml) is also included; it requires the Bubble Card `weather_forecast` module.
+[Bubble Card example](examples/bubble-card.yaml) requires the Bubble Card weather_forecast module.
 
-## Data and update policy
+## Development and beta status
 
-The integration uses Blika's [forecast location catalogue](https://static.blika.is/stodvar.json) and automatically selects the forecast endpoint:
-
-| Forecast location | ID | Model |
-|---|---:|---|
-| Reykjavík | 4 | WN3 |
-| Selfoss | 13 | WN3 |
-| Akureyri | 26 | WN3 |
-| Ísafjörður | 37 | WN3 |
-| Egilsstaðir | 52 | WN3 |
-| Other locations | — | Legacy 3/9 km |
-
-WN3 uses up to six daily requests per hourly refresh (`GetWN3ForecastDag`); the older model uses one hourly-series request (`GetBlikaForecast1klst`) clipped to the same current day plus five subsequent days. An optional observation station adds one request. Only the selected location is validated and polled; forecast availability is not guaranteed for every catalogue row. Forecasts are cached, and querying a weather card does not trigger extra downloads. No API key or precise Home Assistant home coordinates are needed for this implementation.
-
-Daily high/low temperatures are calculated from full 24-hour forecast days; incomplete days are omitted rather than presented as complete. Daily weather symbols are an aggregation of hourly symbols, not necessarily identical to the website. The precipitation field `r` is provisionally interpreted as millimetres per hour, pending confirmation of the API field semantics.
-
-By default, current values come from the current forecast hour. If the older model starts at the next hour, a cached current-hour point is preferred; otherwise the next hour is used and marked `forecast_next_hour`. A configured observation station supplies current measurements if a usable reading is no more than 90 minutes old; the weather condition and cloud coverage still come from the forecast. If measurements are unavailable or stale, the current values fall back to the forecast. Check `forecast_model` (WN3 or legacy), `forecast_resolution_km` (when reported by the API), `current_data_source`, `observation_status`, `forecast_model_run` and `incomplete_forecast_dates` for details. Cloud coverage is exposed only if the API provides total cloud coverage.
-
-## Status and development
-
-All 33 offline tests pass, including the forecast model routing, native selector configuration, simulated setup/reconfiguration flows, and preservation of entity identity. Live API samples for Akureyri and Hofsós informed the parsers. Full Home Assistant runtime and nationwide forecast availability remain to be tested. If you encounter an error, open an [issue](https://github.com/Klaufi/blika-weather-integration/issues) with your HA version, the selected station ID and relevant (redacted) logs.
-
-Run the offline tests with Python 3.11+ and aiohttp:
+45 offline tests cover parsing, station mapping, multi-selection, migration, simulated HA setup, independent failures, entity identity and observation freshness. The Home Assistant selector and platform API were checked against HA 2025.12 source. No real HA runtime test has been performed yet; nationwide forecast and observation availability are not guaranteed.
 
 ```sh
 python -m pip install -r requirements-test.txt
 python -m unittest discover -s tests -v
 ```
 
-More details: [Icelandic documentation](README.is.md).
+Report problems in [GitHub issues](https://github.com/Klaufi/blika-weather-integration/issues) with HA version, selected IDs, integration version and redacted logs.
 
-Blika's weather data and trademarks remain the property of their respective rights holders. The included icon is an original generic weather illustration, not the official Blika logo.
+Weather data and trademarks belong to their respective rights holders. The icon is an original generic weather illustration, not Blika's logo.

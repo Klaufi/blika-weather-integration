@@ -9,15 +9,20 @@ from typing import Any
 
 import aiohttp
 
-from .const import API_BASE, CATALOG_URL, MODEL_WN3
-from .model import BlikaError, Hour, Observation, Station, model_for_station, parse_catalog, parse_hours, parse_observations
+from .const import API_BASE, CATALOG_URL, MODEL_WN3, OBS_MAPPING_URL, MAX_CONCURRENT_REQUESTS
+from .model import BlikaError, Hour, Observation, Station, model_for_station, parse_catalog, parse_hours, parse_observations, parse_observation_mapping
 
 
 class BlikaClient:
     def __init__(self, session: aiohttp.ClientSession) -> None:
         self.session = session
+        self._request_slots = asyncio.Semaphore(MAX_CONCURRENT_REQUESTS)
 
     async def _text(self, url: str, max_bytes: int) -> str:
+        async with self._request_slots:
+            return await self._request_text(url, max_bytes)
+
+    async def _request_text(self, url: str, max_bytes: int) -> str:
         try:
             async with self.session.get(url, timeout=aiohttp.ClientTimeout(total=25)) as response:
                 response.raise_for_status()
@@ -68,6 +73,9 @@ class BlikaClient:
         else:
             points = await self.legacy_hours(station_id)
         return any(current <= point.time < current + timedelta(days=2) for point in points)
+
+    async def observation_mapping(self) -> dict[int, int]:
+        return parse_observation_mapping(await self._json(OBS_MAPPING_URL, 8 * 1024 * 1024))
 
     async def observation(self, station_id: int) -> Observation | None:
         url = f"{API_BASE}/faAthuganir/{station_id}"

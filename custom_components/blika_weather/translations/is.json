@@ -3,69 +3,80 @@
   "config": {
     "step": {
       "user": {
-        "title": "Stillingar Blika",
-        "description": "Leitaðu beint í valreitnum eftir staðarheiti, póstnúmeri eða spástöðvarnúmeri. Fimm WN3-staðir nýta nýja líkanið; aðrir nýta 3/9 km spálíkanið. Skildu valfrjálsa mælistöðvarnúmerið eftir autt til að nota spágildi.",
+        "title": "Stillingar Blika Weather",
+        "description": "Leitaðu og veldu einn eða fleiri spástaði (allt að 20). WN3 merkir nýja líkanið. OBS merkir tengda mælistöð. Raunmælingar búa til aðskilda skynjara þar sem tenging er tiltæk. Vistaðu til að bæta við eða fjarlægja staði. {problem}",
         "data": {
-          "station_id": "Veðurstöð / spástaður",
-          "observation_id": "Mælistöðvarnúmer (valkvætt)"
+          "station_ids": "Spástaðir",
+          "enable_observations": "Virkja raunmælingar (aðskildir skynjarar)"
         }
       },
       "reconfigure": {
-        "title": "Stillingar Blika",
-        "description": "Leitaðu beint í valreitnum eftir staðarheiti, póstnúmeri eða spástöðvarnúmeri. Fimm WN3-staðir nýta nýja líkanið; aðrir nýta 3/9 km spálíkanið. Skildu valfrjálsa mælistöðvarnúmerið eftir autt til að nota spágildi.",
+        "title": "Stillingar Blika Weather",
+        "description": "Leitaðu og veldu einn eða fleiri spástaði (allt að 20). WN3 merkir nýja líkanið. OBS merkir tengda mælistöð. Raunmælingar búa til aðskilda skynjara þar sem tenging er tiltæk. Vistaðu til að bæta við eða fjarlægja staði. {problem}",
         "data": {
-          "station_id": "Veðurstöð / spástaður",
-          "observation_id": "Mælistöðvarnúmer (valkvætt)"
-        }
-      },
-      "confirm_observation": {
-        "title": "Staðfesta mælistöð",
-        "description": "Spá: {forecast}. Raunmæling: {observation}. Nýjasta nothæfa mæling: {observed_at}. Staðfestu aðeins ef þetta er rétt mælistöð; annars opnast stillingarnar aftur.",
-        "data": {
-          "confirm": "Staðfesta mælistöð"
+          "station_ids": "Spástaðir",
+          "enable_observations": "Virkja raunmælingar (aðskildir skynjarar)"
         }
       }
     },
     "error": {
-      "cannot_connect": "Ekki tókst að sækja gild gögn frá Bliku. Reyndu aftur síðar eða ýttu á Vista til að reyna aftur.",
-      "invalid_station": "Veldu stað úr listanum.",
-      "already_configured": "Þessi spástaður er þegar uppsettur í annarri færslu.",
-      "no_forecast": "Engin nothæf spá er tiltæk fyrir þennan stað.",
-      "invalid_observation": "Sláðu inn gilt mælistöðvarnúmer með tiltækum mælingum eða skildu reitinn eftir auðan.",
-      "observation_unavailable": "Ekki tókst að sækja mælistöðina. Athugaðu sérstakt mælistöðvarnúmer eða skildu reitinn eftir auðan."
+      "cannot_connect": "Ekki tókst að sækja stöðvalista Bliku. Reyndu aftur.",
+      "invalid_station": "Veldu að minnsta kosti einn gildan spástað.",
+      "too_many_locations": "Veldu að hámarki 20 spástaði í hverri uppsetningu.",
+      "already_configured": "Einn eða fleiri staðir eru þegar í annarri uppsetningu.",
+      "no_forecast": "Engin nothæf spá er tiltæk fyrir einn eða fleiri valda staði.",
+      "forecast_connection_failed": "Ekki tókst að sannreyna einn eða fleiri nýja staði. Reyndu aftur."
     },
     "abort": {
-      "already_configured": "Þessi spástaður er þegar uppsettur."
+      "already_configured": "Valinn staður er þegar í annarri uppsetningu."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Stillingar Blika",
-        "description": "Leitaðu beint í valreitnum eftir staðarheiti, póstnúmeri eða spástöðvarnúmeri. Fimm WN3-staðir nýta nýja líkanið; aðrir nýta 3/9 km spálíkanið. Skildu valfrjálsa mælistöðvarnúmerið eftir autt til að nota spágildi.",
+        "title": "Stillingar Blika Weather",
+        "description": "Leitaðu og veldu einn eða fleiri spástaði (allt að 20). WN3 merkir nýja líkanið. OBS merkir tengda mælistöð. Raunmælingar búa til aðskilda skynjara þar sem tenging er tiltæk. Vistaðu til að bæta við eða fjarlægja staði. {problem}",
         "data": {
-          "station_id": "Veðurstöð / spástaður",
-          "observation_id": "Mælistöðvarnúmer (valkvætt)"
-        }
-      },
-      "confirm_observation": {
-        "title": "Staðfesta mælistöð",
-        "description": "Spá: {forecast}. Raunmæling: {observation}. Nýjasta nothæfa mæling: {observed_at}. Staðfestu aðeins ef þetta er rétt mælistöð; annars opnast stillingarnar aftur.",
-        "data": {
-          "confirm": "Staðfesta mælistöð"
+          "station_ids": "Spástaðir",
+          "enable_observations": "Virkja raunmælingar (aðskildir skynjarar)"
         }
       }
     },
     "error": {
-      "cannot_connect": "Ekki tókst að sækja gild gögn frá Bliku. Reyndu aftur síðar eða ýttu á Vista til að reyna aftur.",
-      "invalid_station": "Veldu stað úr listanum.",
-      "already_configured": "Þessi spástaður er þegar uppsettur í annarri færslu.",
-      "no_forecast": "Engin nothæf spá er tiltæk fyrir þennan stað.",
-      "invalid_observation": "Sláðu inn gilt mælistöðvarnúmer með tiltækum mælingum eða skildu reitinn eftir auðan.",
-      "observation_unavailable": "Ekki tókst að sækja mælistöðina. Athugaðu sérstakt mælistöðvarnúmer eða skildu reitinn eftir auðan."
+      "cannot_connect": "Ekki tókst að sækja stöðvalista Bliku. Reyndu aftur.",
+      "invalid_station": "Veldu að minnsta kosti einn gildan spástað.",
+      "too_many_locations": "Veldu að hámarki 20 spástaði í hverri uppsetningu.",
+      "already_configured": "Einn eða fleiri staðir eru þegar í annarri uppsetningu.",
+      "no_forecast": "Engin nothæf spá er tiltæk fyrir einn eða fleiri valda staði.",
+      "forecast_connection_failed": "Ekki tókst að sannreyna einn eða fleiri nýja staði. Reyndu aftur."
     },
     "abort": {
-      "already_configured": "Þessi spástaður er þegar uppsettur."
+      "already_configured": "Valinn staður er þegar í annarri uppsetningu."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "temperature": {
+        "name": "Mældur hiti"
+      },
+      "humidity": {
+        "name": "Mældur loftraki"
+      },
+      "pressure": {
+        "name": "Mældur loftþrýstingur"
+      },
+      "wind_speed": {
+        "name": "Mældur vindhraði"
+      },
+      "wind_gust": {
+        "name": "Mældar vindhviður"
+      },
+      "wind_bearing": {
+        "name": "Mæld vindátt"
+      },
+      "observation_time": {
+        "name": "Síðasta mæling"
+      }
     }
   }
 }

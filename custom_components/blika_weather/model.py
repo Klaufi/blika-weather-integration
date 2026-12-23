@@ -98,7 +98,7 @@ def model_for_station(station_id: int) -> str:
     return MODEL_WN3 if station_id in WN3_STATIONS else MODEL_LEGACY
 
 
-def station_options(stations: list[Station]) -> list[dict[str, str]]:
+def station_options(stations: list[Station], observation_links: dict[int, int] | None = None) -> list[dict[str, str]]:
     """Every catalogue entry in a native searchable selector, without truncation."""
     ordered = sorted(stations, key=lambda s: (
         model_for_station(s.id) != MODEL_WN3, -s.priority, normalize(s.search_name), s.id
@@ -109,7 +109,9 @@ def station_options(stations: list[Station]) -> list[dict[str, str]]:
         alias = normalize(station.search_name)
         # Include an unaccented search alias only when spelling actually differs.
         suffix = f" · {alias}" if alias != station.search_name.casefold() else ""
-        options.append({"value": str(station.id), "label": f"{station.label} · {model_label}{suffix}"})
+        link = (observation_links or {}).get(station.id)
+        obs_label = f" · OBS #{link}" if link else ""
+        options.append({"value": str(station.id), "label": f"{station.label} · {model_label}{obs_label}{suffix}"})
     return options
 
 
@@ -130,6 +132,30 @@ def parse_catalog(payload: Any) -> list[Station]:
     if not stations:
         raise BlikaError("Station catalog contains no valid stations")
     return list(stations.values())
+
+
+def parse_observation_mapping(payload: Any) -> dict[int, int]:
+    """Trust explicit, positive observation links from Blika, not nearest sites."""
+    if not isinstance(payload, list):
+        raise BlikaError("Invalid observation mapping")
+    mappings: dict[int, int] = {}
+    ambiguous: set[int] = set()
+    for row in payload:
+        if not isinstance(row, dict) or number(row.get("vedurstod")) != 1:
+            continue
+        forecast = number(row.get("stodid"))
+        observation = number(row.get("stodvarnr"))
+        if (forecast is None or observation is None or forecast <= 0 or observation <= 0
+                or not forecast.is_integer() or not observation.is_integer()):
+            continue
+        fid, oid = int(forecast), int(observation)
+        if fid in mappings and mappings[fid] != oid:
+            ambiguous.add(fid)
+        mappings[fid] = oid
+    links = {fid: oid for fid, oid in mappings.items() if fid not in ambiguous}
+    if not links:
+        raise BlikaError("Observation catalogue has no usable explicit links")
+    return links
 
 
 def search_stations(stations: list[Station], query: str, limit: int = 80) -> list[Station]:
@@ -332,7 +358,7 @@ def parse_observations(payload: str, station_id: int) -> Observation | None:
             continue
         when = stamp(row.get("dags"))
         temp = bounded(row.get("t"), -90, 70)
-        if when is None or temp is None:
+        if when is None:
             continue
         item = Observation(
             station_id, clean_name(row.get("nafn")), when, temp, bounded(row.get("rh"), 0, 100),
@@ -340,6 +366,9 @@ def parse_observations(payload: str, station_id: int) -> Observation | None:
             bounded(row.get("d"), 0, 360), bounded(row.get("fg"), 0, 150),
             bounded(row.get("lat"), -90, 90), bounded(row.get("lon"), -180, 180),
         )
+        if all(getattr(item, field) is None for field in (
+                "temperature", "humidity", "pressure", "wind_speed", "wind_bearing", "wind_gust")):
+            continue
         if newest is None or newest.time < item.time:
             newest = item
     return newest

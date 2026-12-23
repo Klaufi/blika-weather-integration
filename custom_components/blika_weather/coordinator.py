@@ -1,5 +1,4 @@
-"""Poll and cache forecasts from the applicable Blika model."""
-
+"""Independent forecast and observed-weather polling per location/source."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -9,11 +8,12 @@ import logging
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.helpers.device_registry import DeviceInfo, DeviceEntryType
 
 from .api import BlikaClient
-from .configuration import effective_settings, entity_uid
-from .const import CONF_OBSERVATION, CONF_STATION, DOMAIN, FORECAST_DAYS, MODEL_WN3, UPDATE_INTERVAL
-from .model import BlikaError, Hour, Observation, Station, model_for_station
+from .configuration import Location
+from .const import DOMAIN, FORECAST_DAYS, MODEL_WN3, UPDATE_INTERVAL, OBS_UPDATE_INTERVAL
+from .model import BlikaError, Hour, Observation, model_for_station
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -21,22 +21,27 @@ _LOGGER = logging.getLogger(__name__)
 @dataclass
 class BlikaData:
     hours: list[Hour]
-    observation: Observation | None
     updated_at: datetime
     incomplete_dates: list[str]
-    observation_error: bool
 
 
 class BlikaCoordinator(DataUpdateCoordinator[BlikaData]):
-    def __init__(self, hass: HomeAssistant, entry: ConfigEntry, client: BlikaClient) -> None:
-        settings = effective_settings(entry.data, entry.options)
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry, client: BlikaClient,
+                 location: Location) -> None:
         self.client = client
-        self.station = Station(**settings[CONF_STATION])
-        self.observation_id = settings.get(CONF_OBSERVATION)
-        self.entity_uid = entity_uid(entry.data)
+        self.location = location
+        self.station = location.station
+        self.entity_uid = location.uid
         self.model = model_for_station(self.station.id)
+        self.device_info = DeviceInfo(
+            identifiers={(DOMAIN, location.uid)},
+            name=f"Blika {self.station.search_name}",
+            manufacturer="Blika",
+            model="Weather forecast",
+            entry_type=DeviceEntryType.SERVICE,
+        )
         super().__init__(
-            hass, _LOGGER, name=f"{DOMAIN}_{self.station.id}",
+            hass, _LOGGER, name=f"{DOMAIN}_forecast_{self.station.id}",
             config_entry=entry, update_interval=UPDATE_INTERVAL,
         )
 
@@ -60,27 +65,41 @@ class BlikaCoordinator(DataUpdateCoordinator[BlikaData]):
                          if today <= point.time.date() <= days[-1]]
             except BlikaError as exc:
                 raise UpdateFailed(str(exc)) from exc
-            # The older feed can begin with the next forecast hour. Keep the still
-            # valid current-hour point from our prior fetch, if one exists.
             current = now.replace(minute=0, second=0, microsecond=0)
             if not any(point.time == current for point in hours) and self.data:
                 previous = next((p for p in self.data.hours if p.time == current), None)
                 if previous:
                     hours.insert(0, previous)
-
         current = now.replace(minute=0, second=0, microsecond=0)
         if not any(point.time >= current for point in hours):
             raise UpdateFailed("Blika returned no usable current or future forecast hours")
         incomplete = [day.isoformat() for day in days if
                       len({p.time.hour for p in hours if p.time.date() == day}) != 24]
+        return BlikaData(hours, datetime.now(UTC), incomplete)
 
-        observation = None
-        obs_error = False
-        if self.observation_id:
-            try:
-                observation = await self.client.observation(self.observation_id)
-            except BlikaError as exc:
-                obs_error = True
-                _LOGGER.debug("Observation request failed: %s", exc)
-            obs_error = obs_error or observation is None
-        return BlikaData(hours, observation, datetime.now(UTC), incomplete, obs_error)
+
+class ObservationCoordinator(DataUpdateCoordinator[Observation]):
+    """One ten-minute poll per distinct physical station, even for shared links."""
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry, client: BlikaClient,
+                 station_id: int) -> None:
+        self.client = client
+        self.station_id = station_id
+        super().__init__(hass, _LOGGER, name=f"{DOMAIN}_observation_{station_id}",
+                         config_entry=entry, update_interval=OBS_UPDATE_INTERVAL)
+
+    async def _async_update_data(self) -> Observation:
+        try:
+            item = await self.client.observation(self.station_id)
+        except BlikaError as exc:
+            raise UpdateFailed(str(exc)) from exc
+        if item is None:
+            raise UpdateFailed(f"No valid measurements for station {self.station_id}")
+        return item
+
+
+@dataclass
+class BlikaRuntime:
+    forecasts: list[BlikaCoordinator]
+    observations: dict[int, ObservationCoordinator]  # keyed by forecast location ID
+    observations_enabled: bool
+    mapping_available: bool

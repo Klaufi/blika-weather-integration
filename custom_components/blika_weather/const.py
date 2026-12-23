@@ -19,3 +19,13 @@ MODEL_WN3 = "WN3"
 MODEL_LEGACY = "legacy"
 CONF_ENTITY_UID = "entity_uid"
 CONF_STATION_ID = "station_id"
+
+CONF_LOCATIONS = "locations"
+CONF_STATION_IDS = "station_ids"
+CONF_ENABLE_OBSERVATIONS = "enable_observations"
+OBS_UPDATE_INTERVAL = timedelta(minutes=10)
+OBS_MAPPING_URL = f"{API_BASE}/faGGstodvar"
+MAX_CONCURRENT_REQUESTS = 3
+OBS_FIELDS = ("temperature", "humidity", "pressure", "wind_speed", "wind_gust", "wind_bearing", "observation_time")
+CONF_OBSERVATION_MAPPING = "observation_mapping"
+MAX_LOCATIONS = 20

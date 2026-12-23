@@ -11,7 +11,7 @@ from unittest.mock import AsyncMock, patch
 
 from test_blika import AKUREYRI, raw_station
 from blika_under_test.model import BlikaError, Observation, Station, parse_catalog
-from blika_under_test.configuration import entity_uid
+from blika_under_test.configuration import Location, effective_settings, locations_from_settings
 
 
 class FakeSchema:
@@ -114,10 +114,7 @@ class ConfigFlowLogicTests(unittest.IsolatedAsyncioTestCase):
         client = types.SimpleNamespace(
             catalog=AsyncMock(return_value=[AKUREYRI, REYKJAVIK, HOFSOS]),
             validate_forecast=AsyncMock(return_value=True),
-            observation=AsyncMock(return_value=Observation(
-                3471, "Akureyri", datetime(2026, 12, 23, tzinfo=UTC),
-                1.0, 80.0, 980.0, 3.0, 90.0, 6.0, 65.7, -18.1,
-            )),
+            observation_mapping=AsyncMock(return_value={26:3471,4:1475}),
         )
         flow = cls()
         flow.hass = types.SimpleNamespace(config_entries=FakeEntries(list(entries)))
@@ -126,74 +123,87 @@ class ConfigFlowLogicTests(unittest.IsolatedAsyncioTestCase):
         cls._client = property(lambda _self: client)
         return flow, client
 
-    async def test_initial_form_is_direct_searchable_selector(self):
+    async def test_initial_form_is_direct_searchable_multiselector(self):
         flow, client = self.build_flow(flow_module.BlikaConfigFlow)
         result = await flow.async_step_user()
-        self.assertEqual(result["step_id"], "user")
-        selector = result["data_schema"].schema["station_id"]
+        selector = result["data_schema"].schema["station_ids"]
         self.assertEqual(selector.config["mode"], "dropdown")
-        self.assertEqual({x["value"] for x in selector.config["options"]}, {"1", "4", "26"})
-        result = await flow.async_step_user({"station_id": "1", "observation_id": ""})
-        self.assertEqual(result["type"], "create_entry")
-        self.assertEqual(result["data"]["station"]["id"], 1)
-        self.assertIsNone(result["data"]["observation_id"])
+        self.assertTrue(selector.config["multiple"])
+        self.assertEqual({x["value"] for x in selector.config["options"]}, {"1","4","26"})
+        self.assertTrue(any("OBS #3471" in x["label"] for x in selector.config["options"]))
+        self.assertFalse(result["data_schema"].suggested["enable_observations"])
+        result = await flow.async_step_user({"station_ids":["26","1","4"],"enable_observations":True})
+        self.assertEqual(result["type"],"create_entry")
+        self.assertTrue(result["data"]["enable_observations"])
+        locations = locations_from_settings(result["data"])
+        self.assertEqual([loc.station.id for loc in locations],[26,1,4])
+        self.assertEqual(len({loc.uid for loc in locations}),3)
+        self.assertEqual(client.validate_forecast.await_count,3)
         client.catalog.assert_awaited_once()
-        client.validate_forecast.assert_awaited_once_with(1)
 
-    async def test_configure_changes_station_without_creating_new_entry_identity(self):
+    async def test_configure_adds_and_removes_without_changing_remaining_entity(self):
         entry = existing_entry()
-        flow, client = self.build_flow(flow_module.BlikaOptionsFlow, [entry], entry)
+        flow, client = self.build_flow(flow_module.BlikaOptionsFlow,[entry],entry)
         result = await flow.async_step_init()
-        self.assertEqual(result["data_schema"].suggested["station_id"], "26")
-        self.assertEqual(result["data_schema"].suggested["observation_id"], "3471")
-        result = await flow.async_step_init({"station_id": "4", "observation_id": ""})
-        self.assertEqual(result["type"], "create_entry")  # options result, not a new config entry
-        self.assertEqual(result["data"]["station"]["id"], 4)
-        self.assertIsNone(result["data"]["observation_id"])
-        self.assertEqual(entry.title, "Blika Reykjavík")
-        self.assertEqual(entity_uid(entry.data), "blika_26")
-        client.validate_forecast.assert_awaited_once_with(4)
+        self.assertEqual(result["data_schema"].suggested["station_ids"],["26"])
+        self.assertTrue(result["data_schema"].suggested["enable_observations"])
+        result = await flow.async_step_init({"station_ids":["4","26","1"],"enable_observations":False})
+        locations = locations_from_settings(result["data"])
+        self.assertEqual(locations[1].uid,"blika_26")
+        self.assertEqual(client.validate_forecast.await_count,2)
+        entry.options = result["data"]
+        first_uid = locations[0].uid
+        flow, client = self.build_flow(flow_module.BlikaOptionsFlow,[entry],entry)
+        result = await flow.async_step_init({"station_ids":["4","26"],"enable_observations":True})
+        locations = locations_from_settings(result["data"])
+        self.assertEqual([x.uid for x in locations],[first_uid,"blika_26"])
+        client.validate_forecast.assert_not_awaited()
 
-    async def test_reconfigure_updates_existing_entry_and_clears_old_options(self):
+    async def test_reconfigure_effective_old_options_and_single_identity(self):
         entry = existing_entry()
-        entry.options = {"station": REYKJAVIK.to_dict(), "observation_id": None}
-        flow, _client = self.build_flow(flow_module.BlikaConfigFlow, [entry], entry)
+        entry.options = {"station": REYKJAVIK.to_dict(), "observation_id":None}
+        flow, _client = self.build_flow(flow_module.BlikaConfigFlow,[entry],entry)
         result = await flow.async_step_reconfigure()
-        self.assertEqual(result["data_schema"].suggested["station_id"], "4")
-        result = await flow.async_step_reconfigure({"station_id": "1"})
-        self.assertEqual(result["type"], "update_existing")
-        self.assertIs(result["entry"], entry)
-        self.assertEqual(result["data_updates"]["entity_uid"], "blika_26")
-        self.assertEqual(result["data_updates"]["station"]["id"], 1)
-        self.assertEqual(result["options"], {})
+        self.assertEqual(result["data_schema"].suggested["station_ids"],["4"])
+        result = await flow.async_step_reconfigure({"station_ids":["1"],"enable_observations":False})
+        self.assertEqual(result["type"],"update_existing")
+        self.assertIs(result["entry"],entry)
+        location = locations_from_settings(result["data_updates"])[0]
+        self.assertEqual(location.uid,"blika_26")
+        self.assertEqual(location.station.id,1)
+        self.assertEqual(result["options"],{})
 
-    async def test_observation_confirmation_is_required_on_station_change(self):
+    async def test_duplicate_invalid_empty_and_no_forecast_validation(self):
         entry = existing_entry()
-        flow, _client = self.build_flow(flow_module.BlikaOptionsFlow, [entry], entry)
-        result = await flow.async_step_init({"station_id": "4", "observation_id": "3471"})
-        self.assertEqual(result["step_id"], "confirm_observation")
-        self.assertIn("Akureyri", result["description_placeholders"]["observation"])
-        self.assertIn("Reykjavík", result["description_placeholders"]["forecast"])
-        result = await flow.async_step_confirm_observation({"confirm": False})
-        self.assertEqual(result["step_id"], "init")
-        self.assertEqual(result["data_schema"].suggested["station_id"], "4")
-        self.assertEqual(entry.title, "Blika Akureyri")
-
-    async def test_duplicate_and_unavailable_station_errors(self):
-        entry = existing_entry()
-        flow, client = self.build_flow(flow_module.BlikaConfigFlow, [entry])
-        duplicate = await flow.async_step_user({"station_id": "26"})
-        self.assertEqual(duplicate["errors"]["station_id"], "already_configured")
+        flow, client = self.build_flow(flow_module.BlikaConfigFlow,[entry])
+        for ids, error in [(["26","1"],"already_configured"),([],"invalid_station"),
+                           (["1","1"],"invalid_station"),(["999"],"invalid_station")]:
+            result = await flow.async_step_user({"station_ids":ids})
+            self.assertEqual(result["errors"]["station_ids"],error)
         client.validate_forecast.assert_not_awaited()
         client.validate_forecast.return_value = False
-        unavailable = await flow.async_step_user({"station_id": "1"})
-        self.assertEqual(unavailable["errors"]["station_id"], "no_forecast")
+        result = await flow.async_step_user({"station_ids":["1","4"]})
+        self.assertEqual(result["errors"]["station_ids"],"no_forecast")
+        self.assertIn("Hofsós",result["description_placeholders"]["problem"])
+        self.assertIn("Reykjavík",result["description_placeholders"]["problem"])
 
     async def test_catalog_error_can_retry_in_place(self):
         flow, client = self.build_flow(flow_module.BlikaConfigFlow)
         client.catalog.side_effect = [BlikaError("offline"), [AKUREYRI]]
         failed = await flow.async_step_user()
-        self.assertEqual(failed["errors"]["base"], "cannot_connect")
+        self.assertEqual(failed["errors"]["base"],"cannot_connect")
         result = await flow.async_step_user({})
-        self.assertEqual(result["step_id"], "user")
-        self.assertIn("station_id", result["data_schema"].schema)
+        self.assertIn("station_ids",result["data_schema"].schema)
+
+    async def test_observation_mapping_error_does_not_block_forecasts(self):
+        flow, client = self.build_flow(flow_module.BlikaConfigFlow)
+        client.observation_mapping.side_effect = BlikaError("offline")
+        result = await flow.async_step_user({"station_ids":["1"],"enable_observations":True})
+        self.assertEqual(result["type"],"create_entry")
+
+    async def test_maximum_location_limit(self):
+        flow, client = self.build_flow(flow_module.BlikaConfigFlow)
+        client.catalog.return_value = parse_catalog([raw_station(i,f"Staður {i}") for i in range(1,22)])
+        result = await flow.async_step_user({"station_ids":[str(i) for i in range(1,22)]})
+        self.assertEqual(result["errors"]["station_ids"],"too_many_locations")
+        client.validate_forecast.assert_not_awaited()

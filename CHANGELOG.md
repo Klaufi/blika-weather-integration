@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0-beta.3
+
+- Searchable multi-select configuration (up to 20 locations per entry), with one independent weather entity/device per selected location.
+- Configure/Reconfigure can add or remove locations while preserving retained entity identities. Automatic v1/v2 migration.
+- Remove manual observation ID; use explicit provider mappings and an opt-in observation toggle.
+- Independent ten-minute actual-measurement sensors (temperature, humidity, pressure, wind, gust, direction, timestamp); forecast entities no longer mix source data.
+- Isolate source failures, share measurement polls within an entry, cache validated links and bound HTTP concurrency.
+- Update English/Icelandic translations and documentation; 45 offline tests including simulated multi-location setup.
+
 ## 0.1.0-beta.2
 
 - Single native searchable station dropdown, with the complete live catalogue, Icelandic/ASCII aliases, model labels and no separate search step.

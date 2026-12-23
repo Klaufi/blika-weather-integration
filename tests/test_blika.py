@@ -148,6 +148,15 @@ class ObservationTests(unittest.TestCase):
         self.assertFalse(item.is_fresh(datetime(2026, 12, 23, 5, tzinfo=UTC)))
         self.assertIsNone(parse_observations(csv, 9999))
 
+    def test_real_observation_csv_sample(self):
+        raw = ("vistod,dags,nafn,t,d,f,fg,rh,p,r,lat,lon\n"
+               "3471,2026-12-23 13:30:00,Akureyri,1.495,286.4,1.253,1.797,89.1,984.6789,0.0,65.6961212158,-18.1113204956\n"
+               "3471,2026-12-23 13:40:00,Akureyri,1.235,268.2,1.161,1.535,90.7,984.7203,0.1,65.6961212158,-18.1113204956\n")
+        value = parse_observations(raw,3471)
+        self.assertEqual(value.temperature,1.235)
+        self.assertEqual(value.wind_gust,1.535)
+        self.assertEqual(value.time.minute,40)
+
     def test_bad_csv(self):
         with self.assertRaises(BlikaError):
             parse_observations("<html>error</html>", 3471)
@@ -200,6 +209,11 @@ class ApiTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(BlikaError):
             await BlikaClient(FakeSession(b"<html>error</html>")).catalog()
 
+    async def test_observation_mapping_endpoint(self):
+        session = FakeSession(json.dumps([{"stodid":26,"vedurstod":1,"stodvarnr":3471.0}]).encode())
+        self.assertEqual(await BlikaClient(session).observation_mapping(),{26:3471})
+        self.assertEqual(session.calls,["https://api.blika.is/faGGstodvar"])
+
     async def test_response_size_limit(self):
         with self.assertRaises(BlikaError):
             await BlikaClient(FakeSession(b"x" * 20))._text("https://example.invalid", 10)
@@ -227,42 +241,63 @@ class StationConfigurationTests(unittest.TestCase):
         self.assertIn("3/9 km", next(x["label"] for x in options if x["value"] == "1"))
         self.assertIn("WN3", next(x["label"] for x in options if x["value"] == "26"))
 
-    def test_reconfigure_keeps_original_entity_id_and_releases_prior_station(self):
-        from types import SimpleNamespace
-        from blika_under_test.configuration import effective_settings, entity_uid, station_already_configured, new_entry_settings
-        old = {"station": AKUREYRI.to_dict(), "observation_id": 3471}
+    def test_migration_and_single_location_replacement_preserve_unique_id(self):
+        from blika_under_test.configuration import effective_settings, locations_from_settings, updated_locations
         new = Station(4, "Reykjavík", "Reykjavík", 64.1, -21.9, 99)
-        options = {"station": new.to_dict(), "observation_id": None}
-        self.assertEqual(entity_uid(old), "blika_26")
-        selected = effective_settings(old, options)
-        self.assertEqual(selected["station"]["id"], 4)
-        self.assertIsNone(selected["observation_id"])
-        entry = SimpleNamespace(entry_id="entryA", source="user", data=old, options=options)
-        self.assertTrue(station_already_configured([entry], 4))
-        self.assertFalse(station_already_configured([entry], 4, "entryA"))
-        self.assertFalse(station_already_configured([entry], 26))
-        _, another = new_entry_settings(AKUREYRI, None)
-        self.assertNotEqual(entity_uid(another), entity_uid(old))
-        reconfigured = {**old, **options, "entity_uid": entity_uid(old)}
-        self.assertEqual(entity_uid(reconfigured), "blika_26")
-        self.assertEqual(effective_settings(reconfigured, {})["station"]["id"], 4)
+        data = {"station": AKUREYRI.to_dict(), "observation_id": 3471}
+        options = {"station": new.to_dict(), "observation_id": 1475}
+        migrated = effective_settings(data, options)
+        old = locations_from_settings(migrated)
+        self.assertEqual(old[0].uid, "blika_26")
+        self.assertEqual(old[0].station.id, 4)
+        self.assertTrue(migrated["enable_observations"])
+        self.assertNotIn("observation_id", migrated)
+        changed = updated_locations(old, [AKUREYRI])
+        self.assertEqual(changed[0].uid, "blika_26")
 
-    def test_optional_observation_id(self):
-        from blika_under_test.configuration import observation_number
-        self.assertIsNone(observation_number(""))
-        self.assertIsNone(observation_number(None))
-        self.assertEqual(observation_number(" 3471 "), 3471)
-        for invalid in ("-1", "0", "abc", "9999999999", "１２３", "3.5"):
-            with self.assertRaises(ValueError):
-                observation_number(invalid)
+    def test_multi_selection_preserves_remaining_location_and_no_uid_collision(self):
+        from blika_under_test.configuration import Location, updated_locations
+        reyk = Station(4, "Reykjavík", "Reykjavík", 64.1, -21.9, 99)
+        hus = Station(81, "Húsavík", "Húsavík", 66.0, -17.34, 99)
+        old = [Location(AKUREYRI, "blika_26")]
+        selected = updated_locations(old, [reyk, AKUREYRI, hus])
+        self.assertEqual(selected[1].uid, "blika_26")
+        self.assertEqual(len({loc.uid for loc in selected}), 3)
+        removed = updated_locations(selected, [hus, AKUREYRI])
+        self.assertEqual([loc.uid for loc in removed], [selected[2].uid, "blika_26"])
+        another = updated_locations([], [reyk])
+        self.assertNotEqual(another[0].uid, selected[0].uid)
 
-    def test_new_instances_have_unique_identity(self):
-        from blika_under_test.configuration import new_entry_settings, entity_uid
-        uid1, data1 = new_entry_settings(AKUREYRI, 3471)
-        uid2, data2 = new_entry_settings(AKUREYRI, None)
-        self.assertNotEqual(uid1, uid2)
-        self.assertTrue(entity_uid(data1).startswith("blika_"))
-        self.assertNotEqual(entity_uid(data1), entity_uid(data2))
+    def test_duplicate_detection_includes_effective_legacy_and_group_options(self):
+        from types import SimpleNamespace
+        from blika_under_test.configuration import configured_station_ids, Location
+        reyk = Station(4, "Reykjavík", "Reykjavík", 64.1, -21.9, 99)
+        entries = [SimpleNamespace(entry_id="a", source="user",
+                    data={"station": AKUREYRI.to_dict()}, options={"station": reyk.to_dict()}),
+                   SimpleNamespace(entry_id="b", source="user",
+                    data={"locations": [Location(AKUREYRI, "b").to_dict()]}, options={})]
+        self.assertEqual(configured_station_ids(entries), {4,26})
+        self.assertEqual(configured_station_ids(entries, "a"), {26})
+
+    def test_observation_mapping_requires_explicit_valid_link(self):
+        from blika_under_test.model import parse_observation_mapping, station_options
+        rows = [{"stodid":26,"vedurstod":1,"stodvarnr":3471.0},
+                {"stodid":81,"vedurstod":1,"stodvarnr":3696.0},
+                {"stodid":13,"vedurstod":0,"stodvarnr":6300.0},
+                {"stodid":37,"vedurstod":1,"stodvarnr":0.0},
+                {"stodid":4,"vedurstod":1,"stodvarnr":1475.0},
+                {"stodid":4,"vedurstod":1,"stodvarnr":1476.0}]
+        links = parse_observation_mapping(rows)
+        self.assertEqual(links,{26:3471,81:3696})
+        self.assertIn("OBS #3471",station_options([AKUREYRI],links)[0]["label"])
+        self.assertNotIn("OBS",station_options([AKUREYRI],{})[0]["label"])
+        with self.assertRaises(BlikaError):
+            parse_observation_mapping([{}])
+
+    def test_observation_default_off(self):
+        from blika_under_test.configuration import effective_settings
+        self.assertFalse(effective_settings({"station":AKUREYRI.to_dict()}, {})["enable_observations"])
+        self.assertFalse(effective_settings({"locations":[]}, {})["enable_observations"])
 
 
 class LegacyForecastTests(unittest.IsolatedAsyncioTestCase):

@@ -4,68 +4,79 @@
     "step": {
       "user": {
         "title": "Blika weather settings",
-        "description": "Search the location dropdown directly by name, postal code or forecast ID. The five WN3 locations use the new model; other locations use the 3/9 km forecast. Leave the optional separate observation ID blank to use forecast values.",
+        "description": "Search and select one or more forecast locations in the list (up to 20). WN3 locations use the new model. OBS marks locations with a linked measurement station. Enable observations to create separate sensors where an explicit link is available. Save to add or remove locations. {problem}",
         "data": {
-          "station_id": "Forecast location",
-          "observation_id": "Observation station ID (optional)"
+          "station_ids": "Forecast locations",
+          "enable_observations": "Enable actual weather measurements (separate sensors)"
         }
       },
       "reconfigure": {
         "title": "Blika weather settings",
-        "description": "Search the location dropdown directly by name, postal code or forecast ID. The five WN3 locations use the new model; other locations use the 3/9 km forecast. Leave the optional separate observation ID blank to use forecast values.",
+        "description": "Search and select one or more forecast locations in the list (up to 20). WN3 locations use the new model. OBS marks locations with a linked measurement station. Enable observations to create separate sensors where an explicit link is available. Save to add or remove locations. {problem}",
         "data": {
-          "station_id": "Forecast location",
-          "observation_id": "Observation station ID (optional)"
-        }
-      },
-      "confirm_observation": {
-        "title": "Confirm observation station",
-        "description": "Forecast: {forecast}. Measurement: {observation}. Latest usable reading: {observed_at}. Confirm only if this is the intended measurement station; otherwise the settings form opens again.",
-        "data": {
-          "confirm": "Confirm the observation station"
+          "station_ids": "Forecast locations",
+          "enable_observations": "Enable actual weather measurements (separate sensors)"
         }
       }
     },
     "error": {
-      "cannot_connect": "Could not retrieve valid data from Blika. Try again later or submit to retry.",
-      "invalid_station": "Select a location from the list.",
-      "already_configured": "This forecast location is already configured in another entry.",
-      "no_forecast": "No usable forecast is available for this location.",
-      "invalid_observation": "Enter a valid observation station ID with available measurements or leave blank.",
-      "observation_unavailable": "Could not retrieve the observation station. Check its separate measurement ID or leave blank."
+      "cannot_connect": "Could not load locations from Blika. Submit to retry.",
+      "invalid_station": "Select at least one valid location.",
+      "too_many_locations": "Select no more than 20 locations per configuration.",
+      "already_configured": "One or more of these locations are configured in another entry.",
+      "no_forecast": "No usable forecast is available for one or more selected locations.",
+      "forecast_connection_failed": "Could not validate one or more new locations. Please try again."
     },
     "abort": {
-      "already_configured": "This forecast location is already configured."
+      "already_configured": "A selected location is already configured in another entry."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Blika weather settings",
-        "description": "Search the location dropdown directly by name, postal code or forecast ID. The five WN3 locations use the new model; other locations use the 3/9 km forecast. Leave the optional separate observation ID blank to use forecast values.",
+        "description": "Search and select one or more forecast locations in the list (up to 20). WN3 locations use the new model. OBS marks locations with a linked measurement station. Enable observations to create separate sensors where an explicit link is available. Save to add or remove locations. {problem}",
         "data": {
-          "station_id": "Forecast location",
-          "observation_id": "Observation station ID (optional)"
-        }
-      },
-      "confirm_observation": {
-        "title": "Confirm observation station",
-        "description": "Forecast: {forecast}. Measurement: {observation}. Latest usable reading: {observed_at}. Confirm only if this is the intended measurement station; otherwise the settings form opens again.",
-        "data": {
-          "confirm": "Confirm the observation station"
+          "station_ids": "Forecast locations",
+          "enable_observations": "Enable actual weather measurements (separate sensors)"
         }
       }
     },
     "error": {
-      "cannot_connect": "Could not retrieve valid data from Blika. Try again later or submit to retry.",
-      "invalid_station": "Select a location from the list.",
-      "already_configured": "This forecast location is already configured in another entry.",
-      "no_forecast": "No usable forecast is available for this location.",
-      "invalid_observation": "Enter a valid observation station ID with available measurements or leave blank.",
-      "observation_unavailable": "Could not retrieve the observation station. Check its separate measurement ID or leave blank."
+      "cannot_connect": "Could not load locations from Blika. Submit to retry.",
+      "invalid_station": "Select at least one valid location.",
+      "too_many_locations": "Select no more than 20 locations per configuration.",
+      "already_configured": "One or more of these locations are configured in another entry.",
+      "no_forecast": "No usable forecast is available for one or more selected locations.",
+      "forecast_connection_failed": "Could not validate one or more new locations. Please try again."
     },
     "abort": {
-      "already_configured": "This forecast location is already configured."
+      "already_configured": "A selected location is already configured in another entry."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "temperature": {
+        "name": "Measured temperature"
+      },
+      "humidity": {
+        "name": "Measured humidity"
+      },
+      "pressure": {
+        "name": "Measured pressure"
+      },
+      "wind_speed": {
+        "name": "Measured wind speed"
+      },
+      "wind_gust": {
+        "name": "Measured wind gust"
+      },
+      "wind_bearing": {
+        "name": "Measured wind direction"
+      },
+      "observation_time": {
+        "name": "Last measurement"
+      }
     }
   }
 }
