@@ -4,17 +4,19 @@
     "step": {
       "user": {
         "title": "Stillingar Blika Weather",
-        "description": "Leitaðu og veldu einn eða fleiri spástaði (allt að 20). WN3 merkir nýja líkanið. OBS merkir tengda mælistöð. Raunmælingar búa til aðskilda skynjara þar sem tenging er tiltæk. Vistaðu til að bæta við eða fjarlægja staði. {problem}",
+        "description": "Veldu bæi og þorp í efri leitarreitnum. Aðrir spástaðir, þar á meðal sveitabæir og einstakar götur, eru í neðri reitnum. Veldu allt að 20 staði samtals. WN3 merkir nýja líkanið; OBS merkir tengda mælistöð. {problem}",
         "data": {
-          "station_ids": "Spástaðir",
+          "station_ids": "Bæir og þorp",
+          "other_station_ids": "Aðrir spástaðir (valfrjálst)",
           "enable_observations": "Virkja raunmælingar (aðskildir skynjarar)"
         }
       },
       "reconfigure": {
         "title": "Stillingar Blika Weather",
-        "description": "Leitaðu og veldu einn eða fleiri spástaði (allt að 20). WN3 merkir nýja líkanið. OBS merkir tengda mælistöð. Raunmælingar búa til aðskilda skynjara þar sem tenging er tiltæk. Vistaðu til að bæta við eða fjarlægja staði. {problem}",
+        "description": "Veldu bæi og þorp í efri leitarreitnum. Aðrir spástaðir, þar á meðal sveitabæir og einstakar götur, eru í neðri reitnum. Veldu allt að 20 staði samtals. WN3 merkir nýja líkanið; OBS merkir tengda mælistöð. {problem}",
         "data": {
-          "station_ids": "Spástaðir",
+          "station_ids": "Bæir og þorp",
+          "other_station_ids": "Aðrir spástaðir (valfrjálst)",
           "enable_observations": "Virkja raunmælingar (aðskildir skynjarar)"
         }
       }
@@ -35,9 +37,10 @@
     "step": {
       "init": {
         "title": "Stillingar Blika Weather",
-        "description": "Leitaðu og veldu einn eða fleiri spástaði (allt að 20). WN3 merkir nýja líkanið. OBS merkir tengda mælistöð. Raunmælingar búa til aðskilda skynjara þar sem tenging er tiltæk. Vistaðu til að bæta við eða fjarlægja staði. {problem}",
+        "description": "Veldu bæi og þorp í efri leitarreitnum. Aðrir spástaðir, þar á meðal sveitabæir og einstakar götur, eru í neðri reitnum. Veldu allt að 20 staði samtals. WN3 merkir nýja líkanið; OBS merkir tengda mælistöð. {problem}",
         "data": {
-          "station_ids": "Spástaðir",
+          "station_ids": "Bæir og þorp",
+          "other_station_ids": "Aðrir spástaðir (valfrjálst)",
           "enable_observations": "Virkja raunmælingar (aðskildir skynjarar)"
         }
       }

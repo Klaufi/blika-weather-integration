@@ -11,8 +11,8 @@ from homeassistant.helpers.selector import SelectSelector, SelectSelectorConfig,
 
 from .api import BlikaClient
 from .configuration import configured_station_ids, effective_settings, group_title, locations_from_settings, updated_locations
-from .const import CONF_ENABLE_OBSERVATIONS, CONF_LOCATIONS, CONF_STATION_IDS, DOMAIN, MAX_LOCATIONS
-from .model import BlikaError, Station, station_options
+from .const import CONF_ENABLE_OBSERVATIONS, CONF_LOCATIONS, CONF_STATION_IDS, CONF_OTHER_STATION_IDS, DOMAIN, MAX_LOCATIONS
+from .model import BlikaError, Station, station_option_groups
 
 
 class _StationForm:
@@ -20,6 +20,7 @@ class _StationForm:
         super().__init__()
         self._catalog: dict[str, Station] | None = None
         self._station_options: list[dict[str, str]] = []
+        self._other_options: list[dict[str, str]] = []
         self._selected_input: dict[str, Any] = {}
 
     @property
@@ -46,24 +47,27 @@ class _StationForm:
                 links = await client.observation_mapping()
             except BlikaError:
                 links = {}
-            self._station_options = station_options(list(self._catalog.values()), links)
+            self._station_options, self._other_options = station_option_groups(list(self._catalog.values()), links)
 
         used = configured_station_ids(self.hass.config_entries.async_entries(DOMAIN),
                                       entry.entry_id if entry else None)
-        if user_input is not None and CONF_STATION_IDS in user_input:
-            self._selected_input = user_input
-            ids = user_input[CONF_STATION_IDS]
-            if not isinstance(ids, list) or not ids or len(set(ids)) != len(ids) or any(
+        if user_input is not None and (CONF_STATION_IDS in user_input or CONF_OTHER_STATION_IDS in user_input):
+            town_ids = user_input.get(CONF_STATION_IDS, [])
+            other_ids = user_input.get(CONF_OTHER_STATION_IDS, [])
+            self._selected_input = {**user_input, CONF_STATION_IDS: town_ids, CONF_OTHER_STATION_IDS: other_ids}
+            error_field = CONF_OTHER_STATION_IDS if other_ids and not town_ids else CONF_STATION_IDS
+            ids = town_ids + other_ids if isinstance(town_ids, list) and isinstance(other_ids, list) else []
+            if not ids or any(not isinstance(sid, str) for sid in ids) or len(set(ids)) != len(ids) or any(
                 sid not in self._catalog for sid in ids
             ):
-                errors[CONF_STATION_IDS] = "invalid_station"
+                errors[error_field] = "invalid_station"
             elif len(ids) > MAX_LOCATIONS:
-                errors[CONF_STATION_IDS] = "too_many_locations"
+                errors[error_field] = "too_many_locations"
             else:
                 selected = [self._catalog[sid] for sid in ids]
                 duplicates = [s.label for s in selected if s.id in used]
                 if duplicates:
-                    errors[CONF_STATION_IDS] = "already_configured"
+                    errors[error_field] = "already_configured"
                     placeholders["problem"] = ", ".join(duplicates)
                 else:
                     # Only new locations need validation. A temporary failure at
@@ -82,7 +86,7 @@ class _StationForm:
                         errors["base"] = "forecast_connection_failed"
                         placeholders["problem"] = ", ".join(failed)
                     elif unavailable:
-                        errors[CONF_STATION_IDS] = "no_forecast"
+                        errors[error_field] = "no_forecast"
                         placeholders["problem"] = ", ".join(unavailable)
                     else:
                         locations = updated_locations(old, selected)
@@ -97,14 +101,20 @@ class _StationForm:
                         }
                         return await self._finish(entry, settings, group_title(locations))
 
+        town_values = {option["value"] for option in self._station_options}
+        saved_ids = [str(loc.station.id) for loc in old]
         suggested = {
-            CONF_STATION_IDS: [str(loc.station.id) for loc in old],
+            CONF_STATION_IDS: [sid for sid in saved_ids if sid in town_values],
+            CONF_OTHER_STATION_IDS: [sid for sid in saved_ids if sid not in town_values],
             CONF_ENABLE_OBSERVATIONS: current[CONF_ENABLE_OBSERVATIONS],
         }
         suggested.update(self._selected_input)
         schema = vol.Schema({
-            vol.Required(CONF_STATION_IDS): SelectSelector(SelectSelectorConfig(
+            vol.Optional(CONF_STATION_IDS, default=list): SelectSelector(SelectSelectorConfig(
                 options=self._station_options, mode=SelectSelectorMode.DROPDOWN, multiple=True,
+            )),
+            vol.Optional(CONF_OTHER_STATION_IDS, default=list): SelectSelector(SelectSelectorConfig(
+                options=self._other_options, mode=SelectSelectorMode.DROPDOWN, multiple=True,
             )),
             vol.Required(CONF_ENABLE_OBSERVATIONS, default=False): bool,
         })

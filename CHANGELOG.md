@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-beta.4
+
+- Separate searchable multi-select for canonical towns and villages at the top of the configuration screen; all other forecast points remain available in a second optional picker.
+- WN3 cities first, followed by curated Icelandic town names matched to the live Blika catalogue. Duplicate/alternate records remain searchable.
+- Preserve existing selections and entity IDs; no config entry version change.
+- 48 offline tests, including a 9,000-rural-record stress case, mixed selections and rural-only configuration.
+
 ## 0.1.0-beta.3
 
 - Searchable multi-select configuration (up to 20 locations per entry), with one independent weather entity/device per selected location.

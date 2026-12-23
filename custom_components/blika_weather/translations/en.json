@@ -4,17 +4,19 @@
     "step": {
       "user": {
         "title": "Blika weather settings",
-        "description": "Search and select one or more forecast locations in the list (up to 20). WN3 locations use the new model. OBS marks locations with a linked measurement station. Enable observations to create separate sensors where an explicit link is available. Save to add or remove locations. {problem}",
+        "description": "Choose towns and villages in the first searchable list. Other forecast locations, including farms and individual streets, are in the second list. Select up to 20 locations in total. WN3 marks the new model; OBS marks a linked measurement station. {problem}",
         "data": {
-          "station_ids": "Forecast locations",
+          "station_ids": "Towns and villages",
+          "other_station_ids": "Other forecast locations (optional)",
           "enable_observations": "Enable actual weather measurements (separate sensors)"
         }
       },
       "reconfigure": {
         "title": "Blika weather settings",
-        "description": "Search and select one or more forecast locations in the list (up to 20). WN3 locations use the new model. OBS marks locations with a linked measurement station. Enable observations to create separate sensors where an explicit link is available. Save to add or remove locations. {problem}",
+        "description": "Choose towns and villages in the first searchable list. Other forecast locations, including farms and individual streets, are in the second list. Select up to 20 locations in total. WN3 marks the new model; OBS marks a linked measurement station. {problem}",
         "data": {
-          "station_ids": "Forecast locations",
+          "station_ids": "Towns and villages",
+          "other_station_ids": "Other forecast locations (optional)",
           "enable_observations": "Enable actual weather measurements (separate sensors)"
         }
       }
@@ -35,9 +37,10 @@
     "step": {
       "init": {
         "title": "Blika weather settings",
-        "description": "Search and select one or more forecast locations in the list (up to 20). WN3 locations use the new model. OBS marks locations with a linked measurement station. Enable observations to create separate sensors where an explicit link is available. Save to add or remove locations. {problem}",
+        "description": "Choose towns and villages in the first searchable list. Other forecast locations, including farms and individual streets, are in the second list. Select up to 20 locations in total. WN3 marks the new model; OBS marks a linked measurement station. {problem}",
         "data": {
-          "station_ids": "Forecast locations",
+          "station_ids": "Towns and villages",
+          "other_station_ids": "Other forecast locations (optional)",
           "enable_observations": "Enable actual weather measurements (separate sensors)"
         }
       }

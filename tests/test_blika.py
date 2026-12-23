@@ -241,6 +241,33 @@ class StationConfigurationTests(unittest.TestCase):
         self.assertIn("3/9 km", next(x["label"] for x in options if x["value"] == "1"))
         self.assertIn("WN3", next(x["label"] for x in options if x["value"] == "26"))
 
+    def test_canonical_towns_prioritized_and_rural_stations_preserved(self):
+        from blika_under_test.model import station_option_groups, station_options, primary_town_ids
+        records = [
+            raw_station(26, "Akureyri", priority=99),
+            raw_station(81, "Húsavík", priority=99),
+            raw_station(120, "Dalvík", priority=70),
+            raw_station(121, "Dalvík", "Dalvík - sveitabær", priority=5),
+            raw_station(122, "Hólkot", "Hólkot 620 Dalvík", priority=100),
+            raw_station(123, "Húsavík - höfn", priority=100),
+            raw_station(124, "Höfðahverfi", "Höfðahverfi 640 Húsavík", priority=99),
+            raw_station(125, "Keflavík", priority=90),
+            raw_station(126, "Vík", "Vík 570 Fljót", priority=99),
+            raw_station(127, "Vík í Mýrdal", priority=80),
+            raw_station(128, "Reykholt", priority=90),
+        ]
+        for n in range(2000, 11000):
+            records.append(raw_station(n, f"Sveitabær {n}", f"Sveitabær {n} Dalvík", priority=100))
+        stations = parse_catalog(records)
+        towns, other = station_option_groups(stations, {81:3696})
+        primary = {"26","81","120","125","127","128"}
+        self.assertEqual({x["value"] for x in towns}, primary)
+        self.assertEqual({x["value"] for x in other}, {str(s.id) for s in stations}-primary)
+        self.assertEqual(len(towns)+len(other),len(stations))
+        self.assertTrue(any("OBS #3696" in x["label"] for x in towns))
+        self.assertEqual({x["value"] for x in station_options(stations)[:len(towns)]},primary)
+        self.assertEqual(primary_town_ids(stations),primary_town_ids(list(reversed(stations))))
+
     def test_migration_and_single_location_replacement_preserve_unique_id(self):
         from blika_under_test.configuration import effective_settings, locations_from_settings, updated_locations
         new = Station(4, "Reykjavík", "Reykjavík", 64.1, -21.9, 99)

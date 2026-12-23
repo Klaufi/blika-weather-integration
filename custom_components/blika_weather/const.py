@@ -29,3 +29,5 @@ MAX_CONCURRENT_REQUESTS = 3
 OBS_FIELDS = ("temperature", "humidity", "pressure", "wind_speed", "wind_gust", "wind_bearing", "observation_time")
 CONF_OBSERVATION_MAPPING = "observation_mapping"
 MAX_LOCATIONS = 20
+
+CONF_OTHER_STATION_IDS = "other_station_ids"

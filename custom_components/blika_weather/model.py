@@ -12,6 +12,7 @@ import unicodedata
 from typing import Any
 
 from .const import MODEL_LEGACY, MODEL_WN3, OBS_MAX_AGE, WN3_STATIONS
+from .towns import TOWN_NAMES
 
 
 class BlikaError(Exception):
@@ -98,21 +99,60 @@ def model_for_station(station_id: int) -> str:
     return MODEL_WN3 if station_id in WN3_STATIONS else MODEL_LEGACY
 
 
+def primary_town_ids(stations: list[Station]) -> set[int]:
+    """Select a canonical forecast row for each named town/village.
+
+    Always include the five explicitly known WN3 stations. For other towns
+    prefer an exact name match and Blika's priority over similarly-named
+    addresses. Duplicate town names/aliases remain in other stations.
+    """
+    aliases = {normalize(name): (group, index)
+               for group, names in enumerate(TOWN_NAMES) for index, name in enumerate(names)}
+    best: dict[int, tuple[tuple, Station]] = {}
+    primary = {s.id for s in stations if s.id in WN3_STATIONS}
+    for station in stations:
+        name = normalize(station.name)
+        match = aliases.get(name)
+        if match is None:
+            continue
+        group, alias_index = match
+        label = normalize(station.search_name)
+        # An explicit city ID takes precedence over duplicate catalogue rows.
+        # For ambiguous place names, use provider priority and the plain town
+        # label, rather than a farm/street label mentioning that town.
+        key = (station.id not in WN3_STATIONS, alias_index, -station.priority,
+               label != name, station.id)
+        if group not in best or key < best[group][0]:
+            best[group] = (key, station)
+    primary.update(station.id for _, station in best.values())
+    return primary
+
+
 def station_options(stations: list[Station], observation_links: dict[int, int] | None = None) -> list[dict[str, str]]:
-    """Every catalogue entry in a native searchable selector, without truncation."""
+    """Rank canonical towns first, then all remaining catalogue entries."""
+    primary = primary_town_ids(stations)
     ordered = sorted(stations, key=lambda s: (
-        model_for_station(s.id) != MODEL_WN3, -s.priority, normalize(s.search_name), s.id
+        s.id not in WN3_STATIONS, s.id not in primary,
+        -s.priority if s.id not in primary else 0, normalize(s.search_name), s.id
     ))
     options = []
     for station in ordered:
         model_label = "WN3 · 2.5 km" if model_for_station(station.id) == MODEL_WN3 else "3/9 km"
         alias = normalize(station.search_name)
-        # Include an unaccented search alias only when spelling actually differs.
         suffix = f" · {alias}" if alias != station.search_name.casefold() else ""
         link = (observation_links or {}).get(station.id)
         obs_label = f" · OBS #{link}" if link else ""
         options.append({"value": str(station.id), "label": f"{station.label} · {model_label}{obs_label}{suffix}"})
     return options
+
+
+def station_option_groups(stations: list[Station], observation_links: dict[int, int] | None = None):
+    """Separate native search controls: HA fuzzy search cannot mix the groups."""
+    primary = primary_town_ids(stations)
+    towns, other = [], []
+    for option in station_options(stations, observation_links):
+        (towns if int(option["value"]) in primary else other).append(option)
+    return towns, other
 
 
 def parse_catalog(payload: Any) -> list[Station]:

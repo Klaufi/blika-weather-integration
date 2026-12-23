@@ -1,12 +1,12 @@
 # Blika Weather for Home Assistant
 
-**0.1.0-beta.3** · [Íslenskar leiðbeiningar](README.is.md)
+**0.1.0-beta.4** · [Íslenskar leiðbeiningar](README.is.md)
 
 An unofficial Home Assistant integration for weather forecasts from [Blika.is](https://www.blika.is/). The project maintainer has obtained permission for API use. This is an independent project, not an official Blika product.
 
 ## Features
 
-- Search the full live forecast-location catalogue by Icelandic name, unaccented spelling, postal code (when present in the label) or forecast ID.
+- Prioritise towns and villages in the first searchable picker; the second optional picker contains every other catalogue location. Search by Icelandic name, unaccented spelling, postal code (when present in the label) or forecast ID.
 - Select up to 20 locations at once in one entry; each gets its own weather entity and device.
 - Change, add or remove locations and enable optional observed-weather sensors via **Configure** or **Reconfigure**, without reinstalling.
 - Automatically select WN3 for the five supported cities and the older 3/9 km model elsewhere.
@@ -21,7 +21,7 @@ This is a custom HACS repository (not yet in the default HACS catalogue).
 2. Download Blika Weather (choose `main` if no release is available).
 3. Restart Home Assistant.
 4. Settings → Devices & services → Add integration → Blika Weather.
-5. Search and select one or more forecast locations; repeat in the same picker to add them. Remove a selected chip to deselect a location. Use the observation toggle if desired.
+5. Search and select one or more towns in the first picker, or use the optional second picker for farms, streets and remaining forecast points. Repeat to add more locations. Remove a selected chip to deselect a location. Use the observation toggle if desired.
 6. Submit. Each selected location appears as its own device and weather entity.
 
 For an existing beta.1 or beta.2 installation, redownload `main` in HACS and restart; **do not remove the existing config entry**. The migration preserves the original registered weather entity identifier, uses the effective previously selected location, and carries forward observation opt-in. Any old manually entered observation ID is discarded and replaced only by an explicit Blika link.
@@ -30,7 +30,7 @@ Manual installation: copy `custom_components/blika_weather/` from the repository
 
 ## Configure locations
 
-Open Settings → Devices & services → Blika Weather → Configure (or entry menu → Reconfigure). The picker is searchable and supports multiple selected chips. Locations can be added and removed without deleting the integration. The same location cannot be configured twice across entries. A maximum of 20 locations per entry limits accidental mass API requests; additional groups can be configured separately.
+Open Settings → Devices & services → Blika Weather → Configure (or entry menu → Reconfigure). Both pickers are searchable and support multiple selected chips. The first contains the five WN3 cities and canonical town/village names matched against the live catalogue; the second contains every remaining row. This separation prevents Home Assistant's built-in fuzzy search from mixing rural addresses into the primary town picker. Ambiguous duplicate town names are ranked using provider priority and plain labels; alternate records remain available in the second picker. Existing selections are automatically placed in the appropriate picker. No config or entity migration is required for beta.3. Locations can be added and removed without deleting the integration. The same location cannot be configured twice across entries. A maximum of 20 locations per entry limits accidental mass API requests; additional groups can be configured separately.
 
 Retained locations keep their registered entity IDs; changing a single-location entry to another single location retains the original weather entity ID. Removing a location removes its registered weather and measurement entities and device; re-adding it may create a new identity. Changing a group does not repurpose a removed location's identity for a different one. Turning off observations removes the optional measurement entities; turning them back on can recreate them. Entity IDs can differ based on language and existing entities.
 
@@ -74,7 +74,7 @@ forecast_type: daily
 
 ## Development and beta status
 
-45 offline tests cover parsing, station mapping, multi-selection, migration, simulated HA setup, independent failures, entity identity and observation freshness. The Home Assistant selector and platform API were checked against HA 2025.12 source. No real HA runtime test has been performed yet; nationwide forecast and observation availability are not guaranteed.
+48 offline tests cover parsing, station mapping, multi-selection, migration, simulated HA setup, independent failures, entity identity and observation freshness. The Home Assistant selector and platform API were checked against HA 2025.12 source. No real HA runtime test has been performed yet; nationwide forecast and observation availability are not guaranteed.
 
 ```sh
 python -m pip install -r requirements-test.txt

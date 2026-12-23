@@ -1,4 +1,4 @@
-# Blika Weather – Home Assistant (0.1.0-beta.3)
+# Blika Weather – Home Assistant (0.1.0-beta.4)
 
 Óopinber Home Assistant viðbót fyrir veðurspár Bliku. Umsjónarmaður verkefnisins hefur fengið leyfi fyrir API-notkun. Þetta er sjálfstætt samfélagsverkefni en ekki opinber vara Bliku. API-gagnasnið og aðgengi geta breyst.
 
@@ -9,7 +9,7 @@
 3. Veldu **Blika Weather → Download** og `main` ef engin sérstök útgáfa er tiltæk.
 4. Endurræstu Home Assistant.
 5. Opnaðu **Settings → Devices & services → Add integration → Blika Weather**.
-6. Leitaðu beint í stöðvavalinu og veldu einn eða fleiri staði. Veldu aftur í sama reit til að bæta öðrum stað við. Hver staður fær eigið weather entity og tæki.
+6. Leitaðu fyrst í reitnum **Bæir og þorp** og veldu einn eða fleiri staði. Notaðu **Aðrir spástaðir** fyrir sveitabæi, götur og aðra staði. Veldu aftur til að bæta öðrum stað við. Hver staður fær eigið weather entity og tæki.
 7. Virkjaðu raunmælingar ef óskað er eftir því og vistaðu.
 
 Þetta er sérsniðin HACS-geymsla, ekki enn hluti af sjálfgefnu HACS-úrvali. Miðað er við Home Assistant 2025.12 eða nýrra. Samhæfi við raunverulegt HA þarf enn að prófa.
@@ -22,9 +22,9 @@ Handvirk uppsetning: Afritaðu `custom_components/blika_weather/` úr ZIP-skrá 
 
 **Settings → Devices & services → Blika Weather → Configure** (eða **⋮ → Reconfigure**).
 
-- Veldu marga staði í einum leitanlegum valreit, t.d. Akureyri, Dalvík og Húsavík.
+- Veldu marga staði í efsta leitanlega valreitnum **Bæir og þorp**, t.d. Akureyri, Dalvík og Húsavík. Aðrir spástaðir eru í sérstökum leitanlegum reit neðar á sama skjá svo innbyggð leit Home Assistant blandi ekki sveitabæjum við bæjarmælana. Enginn staður er fjarlægður úr stöðvalistanum.
 - Leitaðu eftir staðarheiti, án íslenskra stafa, póstnúmeri þar sem það fylgir heiti eða spástöðvarnúmeri.
-- Fjarlægðu valinn stað með krossinum á valinu og bættu nýjum við.
+- Fjarlægðu valinn stað með krossinum á valinu og bættu nýjum við. Þegar samnefndir staðir eru til er einn aðalspástaður valinn út frá nákvæmu heiti og forgangi Bliku; aðrar færslur eru í neðri reitnum. Eldri valdir staðir birtast sjálfkrafa í réttum reit, án breytinga á entity ID.
 - Hver staður í sama integrationi fær sitt veðurentity og tæki. Allt að 20 staðir í hverri uppsetningu til að takmarka álag á API. Bæta má við fleiri hópum sérstaklega.
 - Vörn gegn því að sami staður sé uppsettur tvisvar.
 
@@ -98,7 +98,7 @@ Breyttu entity ID samkvæmt uppsetningu þinni. Valfrjálst [Bubble Card dæmi](
 
 ## Beta-prófanir
 
-45 sjálfstæð próf standast, þar með talin fjölval, yfirfærsla eldri stillinga, hermd keyrsla, einangruð bilun, rétt líkan, sjálfvirkt mælistöðvaval og aðskilin mæligögn. Innbyggð Home Assistant viðmót voru skoðuð í HA 2025.12 frumkóða en integrationið hefur ekki enn verið keyrt í raunverulegu HA tilviki.
+48 sjálfstæð próf standast, þar með talin fjölval, yfirfærsla eldri stillinga, hermd keyrsla, einangruð bilun, rétt líkan, sjálfvirkt mælistöðvaval og aðskilin mæligögn. Innbyggð Home Assistant viðmót voru skoðuð í HA 2025.12 frumkóða en integrationið hefur ekki enn verið keyrt í raunverulegu HA tilviki.
 
 ```sh
 python -m pip install -r requirements-test.txt

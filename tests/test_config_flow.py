@@ -201,6 +201,38 @@ class ConfigFlowLogicTests(unittest.IsolatedAsyncioTestCase):
         result = await flow.async_step_user({"station_ids":["1"],"enable_observations":True})
         self.assertEqual(result["type"],"create_entry")
 
+    async def test_towns_and_rural_picker_remain_separately_searchable_and_selectable(self):
+        farm = Station(1234, "Hólkot", "Hólkot 620 Dalvík", 65.9, -18.5, 100)
+        town = Station(120, "Dalvík", "Dalvík", 65.9, -18.5, 70)
+        flow, client = self.build_flow(flow_module.BlikaConfigFlow)
+        client.catalog.return_value = [AKUREYRI, town, farm]
+        first = await flow.async_step_user()
+        schema = first["data_schema"].schema
+        self.assertEqual({x["value"] for x in schema["station_ids"].config["options"]}, {"26","120"})
+        self.assertEqual({x["value"] for x in schema["other_station_ids"].config["options"]}, {"1234"})
+        self.assertTrue(schema["other_station_ids"].config["multiple"])
+        result = await flow.async_step_user({"station_ids":["120"],"other_station_ids":["1234"]})
+        self.assertEqual(result["type"],"create_entry")
+        self.assertEqual([loc.station.id for loc in locations_from_settings(result["data"])],[120,1234])
+
+    async def test_rural_only_and_saved_selection_prefill(self):
+        farm = Station(1234, "Hólkot", "Hólkot 620 Dalvík", 65.9, -18.5, 100)
+        flow, client = self.build_flow(flow_module.BlikaConfigFlow)
+        client.catalog.return_value = [AKUREYRI, farm]
+        result = await flow.async_step_user({"other_station_ids":["1234"]})
+        self.assertEqual(result["type"],"create_entry")
+        entry = existing_entry()
+        entry.data = result["data"]
+        previous_uid = locations_from_settings(entry.data)[0].uid
+        flow, client = self.build_flow(flow_module.BlikaOptionsFlow,[entry],entry)
+        client.catalog.return_value = [AKUREYRI, farm]
+        form = await flow.async_step_init()
+        self.assertEqual(form["data_schema"].suggested["station_ids"],[])
+        self.assertEqual(form["data_schema"].suggested["other_station_ids"],["1234"])
+        result = await flow.async_step_init({"station_ids":["26"],"other_station_ids":["1234"]})
+        locs = locations_from_settings(result["data"])
+        self.assertEqual(locs[1].uid,previous_uid)
+
     async def test_maximum_location_limit(self):
         flow, client = self.build_flow(flow_module.BlikaConfigFlow)
         client.catalog.return_value = parse_catalog([raw_station(i,f"Staður {i}") for i in range(1,22)])
