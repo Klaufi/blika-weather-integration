@@ -165,6 +165,21 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(all(s.native_value==9.0 for s in temps))
         self.assertTrue(all(s.coordinator.update_interval==timedelta(minutes=10) for s in sensors))
 
+    async def test_wind_sensors_suggest_meters_per_second_without_scaling(self):
+        entry,hass,client=entry_for([AKUREYRI]),hass_for(),self.client()
+        await self.setup(entry,hass,client)
+        sensors=[]
+        await sensor_module.async_setup_entry(hass,entry,sensors.extend)
+        wind={s.entity_description.key:s for s in sensors
+              if s.entity_description.key in {"wind_speed","wind_gust"}}
+        self.assertEqual(set(wind),{"wind_speed","wind_gust"})
+        for key,sensor in wind.items():
+            self.assertEqual(sensor.entity_description.native_unit_of_measurement,"METERS_PER_SECOND")
+            self.assertEqual(sensor.entity_description.suggested_unit_of_measurement,"METERS_PER_SECOND")
+            self.assertEqual(sensor.native_value,getattr(sensor.coordinator.data,key))
+        self.assertEqual(wind["wind_speed"].native_value,1.0)
+        self.assertEqual(wind["wind_gust"].native_value,3.0)
+
     async def test_forecast_and_observation_failures_are_isolated(self):
         entry,hass,client=entry_for([AKUREYRI,DALVIK,HUSAVIK]),hass_for(),self.client()
         async def legacy(station_id):

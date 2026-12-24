@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-beta.5
+
+- Suggest m/s as the initial display unit for measured wind speed and gusts while preserving existing entity registry choices and raw values.
+- Forecast wind units remain configurable in Home Assistant; the native unit is already m/s.
+- 49 offline tests, including suggestions and unchanged wind measurement values.
+
 ## 0.1.0-beta.4
 
 - Separate searchable multi-select for canonical towns and villages at the top of the configuration screen; all other forecast points remain available in a second optional picker.

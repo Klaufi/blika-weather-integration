@@ -1,7 +1,7 @@
 {
   "domain": "blika_weather",
   "name": "Blika Weather",
-  "version": "0.1.0-beta.4",
+  "version": "0.1.0-beta.5",
   "config_flow": true,
   "documentation": "https://github.com/Klaufi/blika-weather-integration",
   "codeowners": [

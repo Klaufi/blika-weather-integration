@@ -1,4 +1,4 @@
-# Blika Weather – Home Assistant (0.1.0-beta.4)
+# Blika Weather – Home Assistant (0.1.0-beta.5)
 
 Óopinber Home Assistant viðbót fyrir veðurspár Bliku. Umsjónarmaður verkefnisins hefur fengið leyfi fyrir API-notkun. Þetta er sjálfstætt samfélagsverkefni en ekki opinber vara Bliku. API-gagnasnið og aðgengi geta breyst.
 
@@ -56,6 +56,8 @@ Dæmi: Akureyri (spástaður 26) tengist mælistöð 3471 við Krossanesbraut og
 - Mældan vindhraða, vindhviður og vindátt.
 - Síðasta mælitíma.
 
+Nýir vindhraða- og vindhviðuskynjarar nota m/s sem sjálfgefna birtingareiningu. Fyrri einingastillingar haldast; breyta má einingu í stillingum skynjarans. Spá notar m/s sem grunneiningu en Home Assistant stýrir birtingareiningu í stillingum veðurentity.
+
 Mæligildi verða ótiltæk ef þau vantar eða eru eldri en 90 mínútna. Ef fyrirspurn mistekst verða tengdir skynjarar ótiltækir þar til uppfærsla tekst. Síðasti mælitími getur haldist sýnilegur ef einungis mælingin er orðin gömul. Engin staðgengilsgildi úr spá eru notuð í mæli-entity. Úrkomumæli er ekki bætt við fyrr en skilgreining á úrkomutímabili API-sviðsins liggur fyrir.
 
 ## Gögn og uppfærslur
@@ -98,7 +100,7 @@ Breyttu entity ID samkvæmt uppsetningu þinni. Valfrjálst [Bubble Card dæmi](
 
 ## Beta-prófanir
 
-48 sjálfstæð próf standast, þar með talin fjölval, yfirfærsla eldri stillinga, hermd keyrsla, einangruð bilun, rétt líkan, sjálfvirkt mælistöðvaval og aðskilin mæligögn. Innbyggð Home Assistant viðmót voru skoðuð í HA 2025.12 frumkóða en integrationið hefur ekki enn verið keyrt í raunverulegu HA tilviki.
+49 sjálfstæð próf standast, þar með talin fjölval, yfirfærsla eldri stillinga, hermd keyrsla, einangruð bilun, rétt líkan, sjálfvirkt mælistöðvaval og aðskilin mæligögn. Innbyggð Home Assistant viðmót voru skoðuð í HA 2025.12 frumkóða en integrationið hefur ekki enn verið keyrt í raunverulegu HA tilviki.
 
 ```sh
 python -m pip install -r requirements-test.txt

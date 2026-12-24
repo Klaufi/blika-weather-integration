@@ -1,6 +1,6 @@
 # Blika Weather for Home Assistant
 
-**0.1.0-beta.4** · [Íslenskar leiðbeiningar](README.is.md)
+**0.1.0-beta.5** · [Íslenskar leiðbeiningar](README.is.md)
 
 An unofficial Home Assistant integration for weather forecasts from [Blika.is](https://www.blika.is/). The project maintainer has obtained permission for API use. This is an independent project, not an official Blika product.
 
@@ -49,6 +49,8 @@ The weather entity always uses forecast values, including the current modeled te
 
 Optional sensors: measured temperature, humidity, pressure, wind speed, gusts, wind direction and timestamp of the last usable measurement. Actual data never falls back to model values. A field that is absent or older than 90 minutes becomes unavailable. The timestamp can remain available for an old reading; a request failure makes the associated sensors unavailable until the next successful update. The exact entity IDs depend on the HA language and registry. No measured precipitation sensor is exposed until the API's accumulation interval is confirmed.
 
+New measured wind speed and gust sensors default to m/s. Existing sensors retain their saved units; change the unit in entity settings if needed. The weather entity reports native m/s; Home Assistant controls the displayed forecast wind unit in its weather entity settings.
+
 ## Data and update policy
 
 - [Forecast catalogue](https://static.blika.is/stodvar.json) is queried when configuring locations; only newly selected locations are verified individually.
@@ -74,7 +76,7 @@ forecast_type: daily
 
 ## Development and beta status
 
-48 offline tests cover parsing, station mapping, multi-selection, migration, simulated HA setup, independent failures, entity identity and observation freshness. The Home Assistant selector and platform API were checked against HA 2025.12 source. No real HA runtime test has been performed yet; nationwide forecast and observation availability are not guaranteed.
+49 offline tests cover parsing, station mapping, multi-selection, migration, simulated HA setup, independent failures, entity identity and observation freshness. The Home Assistant selector and platform API were checked against HA 2025.12 source. No real HA runtime test has been performed yet; nationwide forecast and observation availability are not guaranteed.
 
 ```sh
 python -m pip install -r requirements-test.txt
