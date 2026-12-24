@@ -1,4 +1,4 @@
-name: Offline tests
+name: Test and publish Blika Weather
 on:
   push:
     branches: [main]
@@ -20,3 +20,81 @@ jobs:
       - run: python -m pip install -r requirements-test.txt
       - run: python -m compileall -q custom_components tests
       - run: python -m unittest discover -s tests -v
+
+  release:
+    name: Publish GitHub release
+    needs: tests
+    runs-on: ubuntu-latest
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' ||
+       github.event_name == 'workflow_dispatch')
+    permissions:
+      contents: write
+    concurrency:
+      group: blika_weather-release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Publish version from manifest and changelog
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Skip outdated runs; publish only the tested current main commit.
+          MAIN_SHA=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [[ "$MAIN_SHA" != "$GITHUB_SHA" ]]; then
+            echo "Main has moved; a newer run will handle publishing."
+            exit 0
+          fi
+
+          VERSION=$(python3 -c 'import json; print(json.load(open("custom_components/blika_weather/manifest.json"))["version"])')
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.-]*)?$ ]]; then
+            echo "Invalid release version: $VERSION"
+            exit 1
+          fi
+          TAG="v${VERSION}"
+
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; leaving it unchanged."
+            exit 0
+          fi
+
+          # Never overwrite or publish an existing tag for a different commit.
+          EXISTING=$(git ls-remote --tags origin "refs/tags/$TAG" "refs/tags/$TAG^{}")
+          FLAGS=()
+          if [[ -n "$EXISTING" ]]; then
+            TAG_SHA=$(printf '%s\n' "$EXISTING" | awk '$2 ~ /\^\{\}$/ {print $1; found=1} !first {first=$1} END {if (!found) print first}')
+            if [[ "$TAG_SHA" != "$GITHUB_SHA" ]]; then
+              echo "Tag $TAG points to a different commit; refusing to publish."
+              exit 1
+            fi
+            FLAGS+=(--verify-tag)
+          fi
+
+          # Each new version requires a matching ## <version> changelog section.
+          NOTES="$RUNNER_TEMP/release-notes.md"
+          awk -v heading="## $VERSION" '
+            $0 == heading { found=1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md > "$NOTES"
+          if ! grep -q '[^[:space:]]' "$NOTES"; then
+            echo "Missing or empty changelog entry for $VERSION."
+            exit 1
+          fi
+
+          if [[ "$VERSION" == *-* ]]; then
+            FLAGS+=(--prerelease)
+          fi
+
+          gh release create "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Blika Weather $TAG" \
+            --notes-file "$NOTES" \
+            "${FLAGS[@]}"
