@@ -13,7 +13,7 @@ from homeassistant.helpers.device_registry import DeviceInfo, DeviceEntryType
 from .api import BlikaClient
 from .configuration import Location
 from .const import DOMAIN, FORECAST_DAYS, MODEL_WN3, UPDATE_INTERVAL, OBS_UPDATE_INTERVAL
-from .model import BlikaError, Hour, Observation, model_for_station
+from .model import BlikaError, Hour, Observation, model_for_station, station_forecast_url
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -39,6 +39,7 @@ class BlikaCoordinator(DataUpdateCoordinator[BlikaData]):
             manufacturer="Blika",
             model="Weather forecast",
             entry_type=DeviceEntryType.SERVICE,
+            configuration_url=station_forecast_url(self.station.id),
         )
         super().__init__(
             hass, _LOGGER, name=f"{DOMAIN}_forecast_{self.station.id}",

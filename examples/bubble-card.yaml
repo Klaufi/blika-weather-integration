@@ -1,4 +1,6 @@
 # Replace weather.blika_akureyri with your own weather entity ID.
+# For another station, replace both URL paths with its forecast_url attribute.
+# The station-only URL stays current without requiring a templating card.
 type: custom:bubble-card
 card_type: button
 button_type: state
@@ -12,7 +14,7 @@ card_layout: large
 scrolling_effect: false
 tap_action:
   action: url
-  url_path: https://www.blika.is/
+  url_path: https://www.blika.is/spa/26
 hold_action:
   action: more-info
 double_tap_action:
@@ -20,7 +22,7 @@ double_tap_action:
 button_action:
   tap_action:
     action: url
-    url_path: https://www.blika.is/
+    url_path: https://www.blika.is/spa/26
   hold_action:
     action: more-info
   double_tap_action:

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-beta.6
+
+- Link each forecast device to its own permanent Blika station page, including locations using the legacy forecast model.
+- Add `forecast_url` and `forecast_today_url` weather attributes; the detailed daily URL advances using Icelandic time (UTC).
+- Update the Bubble Card example to open Akureyri directly without a hardcoded date.
+
 ## 0.1.0-beta.5
 
 - Suggest m/s as the initial display unit for measured wind speed and gusts while preserving existing entity registry choices and raw values.

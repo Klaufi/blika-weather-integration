@@ -74,6 +74,8 @@ forecast_type: daily
 
 [Bubble Card example](examples/bubble-card.yaml) requires the Bubble Card weather_forecast module.
 
+Each weather entity exposes `forecast_url` (the permanent forecast-location page) and `forecast_today_url` (the detailed forecast for the current Icelandic date). The device configuration link uses the permanent page. For dashboard buttons, copy `forecast_url` from your chosen entity into both URL actions; use `forecast_today_url` only with a frontend card that supports dynamic URL templates.
+
 ## Development and beta status
 
 49 offline tests cover parsing, station mapping, multi-selection, migration, simulated HA setup, independent failures, entity identity and observation freshness. The Home Assistant selector and platform API were checked against HA 2025.12 source. No real HA runtime test has been performed yet; nationwide forecast and observation availability are not guaranteed.

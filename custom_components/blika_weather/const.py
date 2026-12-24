@@ -6,6 +6,7 @@ DOMAIN = "blika_weather"
 ATTRIBUTION = "Veðurspá: Blika (blika.is)"
 CATALOG_URL = "https://static.blika.is/stodvar.json"
 API_BASE = "https://api.blika.is"
+WEBSITE_BASE = "https://www.blika.is/spa"
 CONF_STATION = "station"
 CONF_OBSERVATION = "observation_id"
 FORECAST_DAYS = 6

@@ -165,6 +165,25 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(all(s.native_value==9.0 for s in temps))
         self.assertTrue(all(s.coordinator.update_interval==timedelta(minutes=10) for s in sensors))
 
+    async def test_station_urls_use_forecast_ids_and_current_icelandic_date(self):
+        entry,hass,client=entry_for([AKUREYRI,HUSAVIK]),hass_for(),self.client()
+        await self.setup(entry,hass,client)
+        cards=[]
+        await weather_module.async_setup_entry(hass,entry,cards.extend)
+        for card, station_id in zip(cards, (26, 81)):
+            base = f"https://www.blika.is/spa/{station_id}"
+            self.assertEqual(card.coordinator.device_info["configuration_url"], base)
+            for date, suffix in (
+                (datetime(2026,12,31,23,59,tzinfo=UTC), "/2026/12/31"),
+                (datetime(2027,1,1,0,0,tzinfo=UTC), "/2027/1/1"),
+            ):
+                with patch.object(weather_module, "datetime", wraps=datetime) as clock:
+                    clock.now.return_value = date
+                    attrs = card.extra_state_attributes
+                    self.assertEqual(attrs["forecast_url"], base)
+                    self.assertEqual(attrs["forecast_today_url"], base + suffix)
+                    self.assertEqual(attrs["forecast_station_id"], station_id)
+
     async def test_wind_sensors_suggest_meters_per_second_without_scaling(self):
         entry,hass,client=entry_for([AKUREYRI]),hass_for(),self.client()
         await self.setup(entry,hass,client)

@@ -98,6 +98,8 @@ forecast_type: daily
 
 Breyttu entity ID samkvæmt uppsetningu þinni. Valfrjálst [Bubble Card dæmi](examples/bubble-card.yaml) krefst Bubble Card og weather_forecast module.
 
+Veðurentity birtir `forecast_url` (varanlega slóð á spápunkt) og `forecast_today_url` (nákvæma spá fyrir daginn í dag á íslenskum tíma). Vefsíðutengill tækisins notar varanlegu slóðina. Notaðu `forecast_url` úr viðkomandi entity í báðum URL-aðgerðum kortsins; notaðu `forecast_today_url` aðeins með korti sem styður kvikar URL-slóðir.
+
 ## Beta-prófanir
 
 49 sjálfstæð próf standast, þar með talin fjölval, yfirfærsla eldri stillinga, hermd keyrsla, einangruð bilun, rétt líkan, sjálfvirkt mælistöðvaval og aðskilin mæligögn. Innbyggð Home Assistant viðmót voru skoðuð í HA 2025.12 frumkóða en integrationið hefur ekki enn verið keyrt í raunverulegu HA tilviki.

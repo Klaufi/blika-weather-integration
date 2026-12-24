@@ -11,12 +11,20 @@ import math
 import unicodedata
 from typing import Any
 
-from .const import MODEL_LEGACY, MODEL_WN3, OBS_MAX_AGE, WN3_STATIONS
+from .const import MODEL_LEGACY, MODEL_WN3, OBS_MAX_AGE, WEBSITE_BASE, WN3_STATIONS
 from .towns import TOWN_NAMES
 
 
 class BlikaError(Exception):
     """An unexpected API response or failed request."""
+
+
+def station_forecast_url(station_id: int, day: date | None = None) -> str:
+    """Return the public forecast page, optionally for an Icelandic date."""
+    url = f"{WEBSITE_BASE}/{station_id}"
+    if day is not None:
+        url += f"/{day.year}/{day.month}/{day.day}"
+    return url
 
 
 def number(value: Any) -> float | None:

@@ -15,7 +15,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import ATTRIBUTION, MODEL_LEGACY
 from .coordinator import BlikaCoordinator, BlikaRuntime
-from .model import condition, daily_forecasts, display_hour, is_night
+from .model import condition, daily_forecasts, display_hour, is_night, station_forecast_url
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
@@ -106,6 +106,8 @@ class BlikaWeather(CoordinatorEntity[BlikaCoordinator], WeatherEntity):
         return {
             "forecast_station_id": station.id,
             "forecast_station": station.search_name,
+            "forecast_url": station_forecast_url(station.id),
+            "forecast_today_url": station_forecast_url(station.id, current.date()),
             "forecast_model": self.coordinator.model,
             "forecast_resolution_km": hour.resolution_km if hour else None,
             "current_data_source": forecast_source,
